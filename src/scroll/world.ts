@@ -107,8 +107,8 @@ export function buildWorld(count: number, rand: () => number, shared: { uPx: U; 
     uFlow: { value: 1 }, // Datenströme; im Kontakt beruhigt sich das Netz
     uPx: shared.uPx,
     uFar: shared.uFar,
-    uInk: { value: new THREE.Color('#141414') },
-    uSilver: { value: new THREE.Color('#9C9A92') },
+    uInk: { value: new THREE.Color('#F7F6F2') },
+    uSilver: { value: new THREE.Color('#8A8884') },
   };
 
   // Knoten

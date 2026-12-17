@@ -1,14 +1,45 @@
 ---
 import { TIMELINE } from '../scroll/timeline';
+
+// Beschriftungen der ersten Hubs im inneren Graphen (Knoten 0 … n-1); Knoten 0 ist das Ziel des Posteingang-Zooms
+const NODE_LABELS = ['Posteingang', 'Telefon', 'Google-Bewertungen', 'Kalender', 'Lager'];
+
+// Station inbox: eine Beispiel-Anfrage, Schritt für Schritt (keine echten Daten)
+const INBOX_STEPS = [
+    ['Neue E-Mail', '„Wo bleibt meine Bestellung?“'],
+    ['Der Assistent liest mit', 'Thema: Bestellstatus. Kunde und Bestellung gefunden.'],
+    ['Antwort liegt bereit', 'Ein Entwurf mit der Sendungsnummer.'],
+    ['Sie geben frei', 'Kurz drüberlesen und auf Senden klicken.'],
+];
 ---
 <!-- ==================== SCROLL-ERLEBNIS: Stern → Graph → Welt → Leistungen … Kontakt ==================== -->
 <!-- Die Stage (Canvas + Overlays) ist sticky über die ganze Section: oben die gepinnte Strecke (data-track), danach der untere Teil (Slot "lower") im normalen Fluss darüber. -->
 <!-- Zeitachse, Stationen und Scroll-Längen: src/scroll/timeline.ts -->
-<section id="journey" class="journey relative" aria-label="Wie VINJE Informationen verknüpft und Prozesse automatisiert">
+<section id="journey" class="journey relative" aria-label="Was vinje für Ihren Betrieb erledigt">
     <div data-stage class="sticky top-0 h-screen w-full overflow-hidden">
         <!-- Station hero: erstes Bild, liegt über Canvas und Schleier (im statischen Modus zuerst im Fluss) -->
         <div data-scene="hero" class="journey-scene journey-hero">
             <slot />
+        </div>
+
+        <!-- Station graph: ein Satz sagt, was man sieht (kein Scroll-Bild ohne Erklärung) -->
+        <div data-scene="graph" class="journey-scene z-[2]">
+            <p class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-ink leading-snug">Das ist Ihr Betrieb von innen.</p>
+            <p class="text-lg text-ink mt-3 leading-relaxed">Jeder Punkt ist eine Anfrage: eine E&#8209;Mail, ein Anruf, eine Bewertung. Wir sorgen dafür, dass keine liegen bleibt.</p>
+        </div>
+
+        <!-- Station inbox: Kamera steht vor dem Knoten „Posteingang“, eine Anfrage läuft durch (Schritte hängen an p, journey.ts) -->
+        <div data-scene="inbox" class="journey-scene z-[2]">
+            <p class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-ink leading-snug">Nah dran: Ihr Posteingang.</p>
+            <ol class="mt-4 space-y-2.5">
+                {INBOX_STEPS.map(([t, d], k) => (
+                    <li data-step={k} class="journey-step flex gap-3 rounded-xl border border-silverBorder bg-paperDark/80 px-4 py-3">
+                        <span class="font-display text-sm font-semibold text-paper bg-ink rounded-full w-6 h-6 shrink-0 grid place-items-center">{k + 1}</span>
+                        <span><span class="block text-base font-semibold text-ink">{t}</span><span class="hidden sm:block text-base text-inkMuted">{d}</span></span>
+                    </li>
+                ))}
+            </ol>
+            <p class="mt-3 text-sm text-inkMuted">Beispiel, keine echten Daten.</p>
         </div>
 
         <canvas data-canvas class="absolute inset-0 w-full h-full opacity-60" aria-hidden="true"></canvas>
@@ -18,6 +49,11 @@ import { TIMELINE } from '../scroll/timeline';
         <div data-veil class="journey-veil absolute inset-0 pointer-events-none" aria-hidden="true"></div>
         <!-- Ruhiger Papier-Schleier hinter dem unteren Teil (Formulare, lange Texte) -->
         <div data-veil-lower class="journey-veil-lower absolute inset-0 pointer-events-none" aria-hidden="true"></div>
+
+        <!-- Beschriftungen an Knoten des Graphen (Position je Bild aus der 3D-Szene, journey.ts) -->
+        <div class="absolute inset-0 pointer-events-none overflow-hidden z-[1]" aria-hidden="true">
+            {NODE_LABELS.map((t, i) => <span data-node-label={i} class="journey-label">{t}</span>)}
+        </div>
 
         <!-- Leistungen: Stufen-Balken links (01 Automatisierung → 02 Prognosen → 03 Dashboard), nur breite Bildschirme -->
         <div data-svc-rail class="journey-rail" aria-hidden="true">
@@ -38,6 +74,13 @@ import { TIMELINE } from '../scroll/timeline';
     <div class="journey-lower">
         <slot name="lower" />
     </div>
+
+    <!-- Vincent & Jesse: zwei Knoten werden zu Fotos und fliegen in die Karten bei „Über uns“ (journey.ts, nur breite Bildschirme).
+         fixed über dem unteren Teil (z-10), unter dem Header (z-40); außerhalb der sticky Bühne, die eine eigene Ebene bildet -->
+    <div class="journey-people" aria-hidden="true">
+        <img data-person-fly="0" src="./images/vincent.jpg" alt="" width="72" height="72" />
+        <img data-person-fly="1" src="./images/jesse.jpg" alt="" width="72" height="72" />
+    </div>
 </section>
 
 <style>
@@ -47,10 +90,16 @@ import { TIMELINE } from '../scroll/timeline';
         top: 0;
         opacity: 0;
         pointer-events: none;
-        font-size: 11px;
-        letter-spacing: 0.01em;
-        color: #555555;
+        translate: 14px -50%;
+        padding: 0.3rem 0.7rem;
+        border: 1px solid #2E2E2C;
+        border-radius: 9999px;
+        background: rgba(11, 11, 11, 0.78);
+        font-size: 15px;
+        font-weight: 500;
+        color: #F7F6F2;
         white-space: nowrap;
+        transition: opacity 0.25s;
         will-change: transform, opacity;
     }
     .journey-label::before {
@@ -60,7 +109,7 @@ import { TIMELINE } from '../scroll/timeline';
         height: 5px;
         margin-right: 6px;
         border-radius: 9999px;
-        background: #141414;
+        background: #F7F6F2;
         vertical-align: middle;
     }
 
@@ -80,26 +129,28 @@ import { TIMELINE } from '../scroll/timeline';
             height: var(--seg-d);
         }
     }
+    /* 100vh: die Leistungen erscheinen erst nach dem Posteingang-Zoom (bei 50vh lagen sie schon darüber).
+       Die zweiten 50vh hält p am Anfang der Leistungen, während deren Kopf hereinscrollt. */
     .journey-tail {
-        height: 50vh;
+        height: 100vh;
     }
 
     /* Heller Schleier hinter dem Text, damit Lesbarkeit über dem Graphen bleibt */
     .journey-veil {
-        background: linear-gradient(to right, rgba(247, 246, 242, 0.92) 0%, rgba(247, 246, 242, 0.6) 35%, rgba(247, 246, 242, 0) 65%);
+        background: linear-gradient(to right, rgba(11, 11, 11, 0.92) 0%, rgba(11, 11, 11, 0.6) 35%, rgba(11, 11, 11, 0) 65%);
     }
     @media (max-width: 767px) {
         .journey-veil {
-            background: linear-gradient(to top, rgba(247, 246, 242, 0.95) 0%, rgba(247, 246, 242, 0.7) 35%, rgba(247, 246, 242, 0) 60%);
+            background: linear-gradient(to top, rgba(11, 11, 11, 0.95) 0%, rgba(11, 11, 11, 0.7) 35%, rgba(11, 11, 11, 0) 60%);
         }
     }
     .journey-veil-lower {
         opacity: 0;
-        background: linear-gradient(to right, rgba(247, 246, 242, 0.9) 0%, rgba(247, 246, 242, 0.7) 45%, rgba(247, 246, 242, 0) 75%);
+        background: linear-gradient(to right, rgba(11, 11, 11, 0.9) 0%, rgba(11, 11, 11, 0.7) 45%, rgba(11, 11, 11, 0) 75%);
     }
     @media (max-width: 767px) {
         .journey-veil-lower {
-            background: rgba(247, 246, 242, 0.82);
+            background: rgba(11, 11, 11, 0.82);
         }
     }
 
@@ -140,6 +191,29 @@ import { TIMELINE } from '../scroll/timeline';
     }
 
 
+    .journey-people {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        pointer-events: none;
+    }
+    .journey-people img {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 72px;
+        height: 72px;
+        border-radius: 9999px;
+        object-fit: cover;
+        transform-origin: 0 0;
+        box-shadow: 0 0 0 2px #0B0B0B, 0 0 0 3px #8A8884;
+        opacity: 0;
+        will-change: transform, opacity;
+    }
+    .journey.journey-static .journey-people {
+        display: none;
+    }
+
     .journey-rail {
         display: none;
         position: absolute;
@@ -147,7 +221,7 @@ import { TIMELINE } from '../scroll/timeline';
         top: 30vh;
         height: 40vh;
         width: 1px;
-        background: #E2E0D8;
+        background: #2E2E2C;
         opacity: 0;
     }
     @media (min-width: 1280px) {
@@ -157,7 +231,7 @@ import { TIMELINE } from '../scroll/timeline';
     }
     .journey-rail-fill {
         height: 100%;
-        background: #141414;
+        background: #F7F6F2;
         transform-origin: top;
         transform: scaleY(0);
     }
@@ -166,17 +240,17 @@ import { TIMELINE } from '../scroll/timeline';
         left: 0;
         translate: -50% -50%;
         padding: 0.2rem 0.35rem;
-        border: 1px solid #E2E0D8;
+        border: 1px solid #2E2E2C;
         border-radius: 0.375rem;
-        background: #F7F6F2;
+        background: #0B0B0B;
         font: 500 0.65rem/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-        color: #8F8D85;
+        color: #8A8884;
         transition: color 0.3s, border-color 0.3s, background-color 0.3s;
     }
     .journey-rail-step.is-on {
-        color: #F7F6F2;
-        background: #141414;
-        border-color: #141414;
+        color: #0B0B0B;
+        background: #F7F6F2;
+        border-color: #F7F6F2;
     }
 
     /* Ohne Bewegung oder ohne WebGL: Canvas als Standbild, Texte darunter untereinander */
@@ -220,8 +294,12 @@ import { TIMELINE } from '../scroll/timeline';
         opacity: 1 !important;
         margin-bottom: 2.5rem;
     }
+    /* Ohne Bewegung: Beschriftungen hängen an keinem Bild, alle Schritte stehen da */
     .journey.journey-static .journey-label {
-        opacity: 0.8;
+        display: none;
+    }
+    .journey.journey-static .journey-step {
+        opacity: 1 !important;
     }
     .journey.journey-static .journey-veil {
         display: none;

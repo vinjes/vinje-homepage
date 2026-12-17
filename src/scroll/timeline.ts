@@ -15,10 +15,12 @@ export interface Segment {
 
 export const TIMELINE: Segment[] = [
   { id: 'hero', kind: 'station', vh: [30, 20] }, // erstes Bild, bewusst kurz (Plan 05)
-  // Kurzer Auftakt statt Erzählung: Inhalte (Workflow, backcall) zeigen die Leistungen samt Demos
-  { id: 'to-graph', kind: 'move', vh: [50, 35] }, // Stern löst sich auf, Graph entsteht
-  { id: 'graph', kind: 'station', vh: [30, 20] }, // kurzer Halt ohne Text: der fertige Graph
-  { id: 'to-services', kind: 'move', vh: [45, 30] }, // Herauszoom in die Welt, Leistungen schieben sich darüber
+  // Kurzer Auftakt, der erklärt: Graph mit Alltags-Beschriftungen, dann Zoom in den Posteingang
+  { id: 'to-graph', kind: 'move', vh: [45, 30] }, // Stern löst sich auf, Graph entsteht
+  { id: 'graph', kind: 'station', vh: [30, 20] }, // fertiger Graph, Knoten tragen Posteingang, Telefon, Bewertungen …
+  { id: 'to-inbox', kind: 'move', vh: [30, 20] }, // Kamera fährt auf den Knoten „Posteingang“
+  { id: 'inbox', kind: 'station', vh: [35, 25] }, // eine Anfrage läuft Schritt für Schritt durch
+  { id: 'to-services', kind: 'move', vh: [30, 20] }, // Herauszoom in die Welt, Leistungen schieben sich darüber
   // Unterer Teil: Inhalt scrollt nativ über der weiterlaufenden Bühne
   { id: 'services-ki', kind: 'station', vh: [50, 40], flow: true },
   { id: 'services-ml', kind: 'station', vh: [50, 40], flow: true },

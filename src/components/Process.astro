@@ -8,70 +8,59 @@ import { segStyle } from '../scroll/timeline';
         <div class="max-w-3xl">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 reveal">
             <div class="max-w-xl">
-                <span class="text-xs font-mono uppercase tracking-widest text-inkMuted">Arbeitsweise &amp; Konditionen</span>
+                <span class="text-base font-medium text-inkMuted">So arbeiten wir</span>
                 <h2 class="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink mt-2">
-                    Von der Idee zum System.
+                    Vom ersten Gespräch bis zum fertigen Assistenten.
                 </h2>
             </div>
-            <p class="text-sm text-inkMuted max-w-md leading-relaxed">
-                Strukturiert, transparent und ohne monatelange Theorie-Schleifen.
+            <p class="text-lg text-ink max-w-md leading-relaxed">
+                Fünf klare Schritte. Sie sprechen dabei immer direkt mit uns beiden.
             </p>
         </div>
 
-        <!-- 4 Schritte Grid -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 mt-10 sm:mt-12">
-            <!-- Schritt 01 -->
             <div class="p-6 rounded-2xl bg-paper border border-silverBorder relative reveal">
-                <div class="font-mono text-xs text-inkMuted mb-4">SCHRITT 01</div>
-                <h3 class="font-display text-lg font-semibold text-ink">Audit &amp; Potenzialanalyse</h3>
-                <p class="text-sm text-inkMuted mt-2.5 leading-relaxed">
-                    Wir prüfen eure bestehenden Kommunikationskanäle und Datenquellen, identifizieren Zeitfresser und stecken den Projektumfang klar ab.
-                </p>
+                <div class="text-sm font-medium text-inkMuted mb-3">Schritt 1</div>
+                <h3 class="font-display text-xl font-semibold text-ink">Kennenlernen</h3>
+                <p class="text-base text-ink mt-2.5 leading-relaxed">Sie erzählen uns in 20 Minuten, wo im Alltag Zeit verloren geht. Wir sagen Ihnen ehrlich, ob wir helfen können.</p>
             </div>
-
-            <!-- Schritt 02 -->
             <div class="p-6 rounded-2xl bg-paper border border-silverBorder relative reveal">
-                <div class="font-mono text-xs text-inkMuted mb-4">SCHRITT 02</div>
-                <h3 class="font-display text-lg font-semibold text-ink">Architektur &amp; Prototyp</h3>
-                <p class="text-sm text-inkMuted mt-2.5 leading-relaxed">
-                    In kurzen Sprints entwickeln wir einen funktionalen Prototypen auf euren echten Daten und Prozessen, um Qualität und Nutzen direkt zu zeigen.
-                </p>
+                <div class="text-sm font-medium text-inkMuted mb-3">Schritt 2</div>
+                <h3 class="font-display text-xl font-semibold text-ink">Wir schauen uns Ihre Abläufe an</h3>
+                <p class="text-base text-ink mt-2.5 leading-relaxed">Welche Anfragen kommen rein, wer beantwortet sie, wo liegen die Informationen? Danach wissen Sie, was sich lohnt und was es kostet.</p>
             </div>
-
-            <!-- Schritt 03 -->
             <div class="p-6 rounded-2xl bg-paper border border-silverBorder relative reveal">
-                <div class="font-mono text-xs text-inkMuted mb-4">SCHRITT 03</div>
-                <h3 class="font-display text-lg font-semibold text-ink">Entwicklung &amp; Integration</h3>
-                <p class="text-sm text-inkMuted mt-2.5 leading-relaxed">
-                    Wir binden <strong>backmail</strong>, <strong>backcall</strong>, KI-Agenten, Python-Pipelines oder Dashboards sauber in eure bestehende Infrastruktur ein.
-                </p>
+                <div class="text-sm font-medium text-inkMuted mb-3">Schritt 3</div>
+                <h3 class="font-display text-xl font-semibold text-ink">Test mit Ihren echten Fällen</h3>
+                <p class="text-base text-ink mt-2.5 leading-relaxed">Wir richten den Assistenten ein und probieren ihn mit echten Anfragen aus Ihrem Betrieb aus. Sie sehen, ob er hilft, bevor er im Alltag mitarbeitet.</p>
             </div>
-
-            <!-- Schritt 04 -->
             <div class="p-6 rounded-2xl bg-paper border border-silverBorder relative reveal">
-                <div class="font-mono text-xs text-inkMuted mb-4">SCHRITT 04</div>
-                <h3 class="font-display text-lg font-semibold text-ink">Betrieb &amp; Weiterentwicklung</h3>
-                <p class="text-sm text-inkMuted mt-2.5 leading-relaxed">
-                    Kontinuierliche Betreuung, Monitoring und laufende Optimierung der Systeme im Rahmen einer klar kalkulierbaren monatlichen Partnerschaft.
-                </p>
+                <div class="text-sm font-medium text-inkMuted mb-3">Schritt 4</div>
+                <h3 class="font-display text-xl font-semibold text-ink">Einführung</h3>
+                <p class="text-base text-ink mt-2.5 leading-relaxed">Der Assistent arbeitet mit Ihrem Postfach, Ihrem Telefon und Ihren Programmen. Wir zeigen Ihrem Team, wie es damit arbeitet.</p>
+            </div>
+            <div class="p-6 rounded-2xl bg-paper border border-silverBorder relative reveal sm:col-span-2">
+                <div class="text-sm font-medium text-inkMuted mb-3">Schritt 5</div>
+                <h3 class="font-display text-xl font-semibold text-ink">Wir bleiben Ihr Ansprechpartner</h3>
+                <p class="text-base text-ink mt-2.5 leading-relaxed">Wir betreuen den Assistenten weiter, passen ihn an und sind erreichbar, wenn etwas hakt.</p>
             </div>
         </div>
 
-        <!-- Transparentes Pricing-Modell Banner -->
+        <!-- Preismodell: einmalige Einrichtung plus Monatsbetrag -->
         <div class="mt-8 p-6 rounded-2xl bg-paper border border-silverBorder flex flex-col sm:flex-row sm:items-center justify-between gap-4 reveal">
-            <div class="space-y-1">
-                <div class="text-xs font-mono uppercase tracking-wider text-inkMuted">Unser Preismodell //</div>
-                <div class="font-display text-base font-semibold text-ink">
-                    Projekt-Festpreis + monatliche Betreuung statt Stundensatz
+            <div class="space-y-1.5">
+                <div class="text-sm font-medium text-inkMuted">Was es kostet</div>
+                <div class="font-display text-lg font-semibold text-ink">
+                    Einmal die Einrichtung, danach ein fester Monatsbetrag.
                 </div>
-                <p class="text-xs text-inkMuted">
-                    Ihr wisst vorab genau, was die Umsetzung kostet – individuell abgestimmt auf euren Projektumfang.
+                <p class="text-base text-ink">
+                    Beide Beträge kennen Sie vorher. Wie hoch sie sind, hängt davon ab, was der Assistent für Sie übernimmt.
                 </p>
             </div>
-            <a href="#kontakt" class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-ink text-paper text-xs font-medium hover:bg-ink/85 transition-all">
-                <span>Projektumfang besprechen</span>
-                <span>→</span>
-            </a>
+            <button type="button" data-calendly-open class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-ink text-paper text-base font-medium hover:bg-ink/85 transition-all cursor-pointer">
+                <span>Erstgespräch vereinbaren</span>
+                <span aria-hidden="true">→</span>
+            </button>
         </div>
         </div>
     </div>

@@ -9,10 +9,10 @@ const H: Record<'4' | '12', { fc: number[]; value: string; range: string }> = {
 const FACTORS: [string, number][] = [['Saison', 38], ['Aktionen', 27], ['Feiertage', 19], ['Wetter', 16]];
 const views = (['4', '12'] as const).map((k) => ({ k, h: H[k], c: forecastChart(IST, H[k].fc, { lo: 40, hi: 110, spread: k === '4' ? 2.5 : 1.6 }) }));
 ---
-<figure data-dash class="reveal rounded-2xl bg-white border border-silverBorder shadow-[0_24px_60px_-24px_rgba(20,20,20,0.25)] p-4 sm:p-6 text-ink">
+<figure data-dash class="demo-card reveal rounded-2xl border border-silverBorder p-4 sm:p-6 text-ink">
     <div class="flex items-center justify-between gap-3">
         <div>
-            <p class="font-display text-sm font-semibold">Absatzprognose · Produkt A</p>
+            <p class="font-display text-sm font-semibold">Verkaufsprognose · Produkt A</p>
             <p class="text-[11px] text-inkMuted">Demo mit Beispieldaten</p>
         </div>
         <div class="flex p-0.5 rounded-lg bg-paper border border-silverBorder text-xs" role="group" aria-label="Prognose-Horizont">
@@ -31,13 +31,13 @@ const views = (['4', '12'] as const).map((k) => ({ k, h: H[k], c: forecastChart(
                 <p class="text-[11px] text-inkMuted">Wahrscheinlich zwischen {h.range}</p>
             </div>
             <svg viewBox={`0 0 ${c.W} ${c.H}`} class="w-full h-auto mt-3" role="img" aria-label={`Absatz der letzten 12 Wochen und Prognose für ${k} Wochen (Beispieldaten)`}>
-                {[0.25, 0.5, 0.75].map((f) => <line x1="0" x2={c.W} y1={c.H * f} y2={c.H * f} stroke="#EFECE4" />)}
-                <line x1={c.todayX} x2={c.todayX} y1="4" y2={c.H - 4} stroke="#C8C6BE" stroke-dasharray="2 3" />
-                <text x={Number(c.todayX) + 4} y="12" font-size="9" fill="#555555">heute</text>
-                <polygon points={c.band} fill="#2563EB" fill-opacity="0.12" />
-                <polyline points={c.ist} fill="none" stroke="#141414" stroke-width="2" stroke-linejoin="round" class="dash-draw" />
-                <polyline points={c.fc} fill="none" stroke="#2563EB" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" />
-                <circle cx={c.last[0]} cy={c.last[1]} r="4" fill="#2563EB" />
+                {[0.25, 0.5, 0.75].map((f) => <line x1="0" x2={c.W} y1={c.H * f} y2={c.H * f} stroke="#262624" />)}
+                <line x1={c.todayX} x2={c.todayX} y1="4" y2={c.H - 4} stroke="#57554F" stroke-dasharray="2 3" />
+                <text x={Number(c.todayX) + 4} y="12" font-size="9" fill="#B4B2AC">heute</text>
+                <polygon points={c.band} fill="#B4B2AC" fill-opacity="0.12" />
+                <polyline points={c.ist} fill="none" stroke="#F7F6F2" stroke-width="2" stroke-linejoin="round" class="dash-draw" />
+                <polyline points={c.fc} fill="none" stroke="#B4B2AC" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" />
+                <circle cx={c.last[0]} cy={c.last[1]} r="4" fill="#B4B2AC" />
             </svg>
         </div>
     ))}
@@ -59,7 +59,7 @@ const views = (['4', '12'] as const).map((k) => ({ k, h: H[k], c: forecastChart(
             {FACTORS.map(([name, pct]) => (
                 <div class="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-2 text-[11px]">
                     <span>{name}</span>
-                    <span class="h-2 rounded-full bg-paper overflow-hidden"><span class="dash-bar block h-full rounded-full bg-blue-600" style={`width: ${pct * 2}%`}></span></span>
+                    <span class="h-2 rounded-full bg-paper overflow-hidden"><span class="dash-bar block h-full rounded-full bg-silverAccent" style={`width: ${pct * 2}%`}></span></span>
                     <span class="text-right text-inkMuted">{pct} %</span>
                 </div>
             ))}

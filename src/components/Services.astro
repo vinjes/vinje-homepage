@@ -9,14 +9,14 @@ import ServiceChain from './ServiceChain.astro';
 // Ketten aus der früheren Pipeline-Karte im Hero (Tabs Machine Learning, Daten & BI): Input → Engine → Ergebnis
 const CHAINS = {
     ml: [
-        { step: 'Was reingeht', title: 'Die Daten, die ihr ohnehin habt', desc: 'Bestellungen, Lagerbestände, Anfragen' },
-        { step: 'Was wir tun', title: 'Ein Modell, das aus eurer Vergangenheit lernt', desc: 'Auf euer Geschäft zugeschnitten, nicht von der Stange' },
-        { step: 'Was ihr bekommt', results: [['Verlässliche Prognosen', 'Wie viel ihr verkauft und nachbestellen solltet'], ['Läuft im Alltag', 'Aktualisiert sich von selbst, wir halten es am Laufen']] },
+        { step: 'Was reingeht', title: 'Die Zahlen, die Sie ohnehin haben', desc: 'Bestellungen, Lagerbestände, Anfragen' },
+        { step: 'Was wir tun', title: 'Eine KI, die aus Ihren vergangenen Jahren lernt', desc: 'Auf Ihr Geschäft zugeschnitten, nicht von der Stange' },
+        { step: 'Was Sie bekommen', results: [['Verlässliche Vorhersagen', 'Wie viel Sie verkaufen und nachbestellen sollten'], ['Läuft im Alltag', 'Rechnet sich von selbst neu, wir kümmern uns darum']] },
     ],
     bi: [
-        { step: 'Was reingeht', title: 'Alle eure Zahlen, egal wo sie liegen', desc: 'Shop, Warenwirtschaft, Excel-Listen' },
+        { step: 'Was reingeht', title: 'Alle Ihre Zahlen, egal wo sie liegen', desc: 'Shop, Warenwirtschaft, Excel-Listen' },
         { step: 'Was wir tun', title: 'Zusammenführen und aufräumen', desc: 'Automatisch, ohne manuelles Kopieren' },
-        { step: 'Was ihr bekommt', results: [['Ein Dashboard', 'Alle wichtigen Kennzahlen auf einen Blick'], ['Eigene Werkzeuge', 'Kleine Tools, genau für eure Abläufe']] },
+        { step: 'Was Sie bekommen', results: [['Eine Übersicht', 'Alle wichtigen Zahlen auf einer Seite'], ['Eigene Werkzeuge', 'Kleine Helfer, genau für Ihre Abläufe']] },
     ],
 };
 ---
@@ -28,53 +28,53 @@ const CHAINS = {
         <div class="max-w-6xl w-full mx-auto px-5 sm:px-8 py-8 sm:py-10">
             <div class="space-y-10">
                 <div class="max-w-xl reveal">
-                    <span class="text-xs font-mono uppercase tracking-widest text-inkMuted">Leistungen</span>
+                    <span class="text-base font-medium text-inkMuted">Was wir übernehmen</span>
                     <h2 class="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink mt-2">
-                        Echte Data-Science- &amp; KI-Expertise statt Standard-Baukasten.
+                        Weniger Zeit am Postfach und am Telefon. Keine Anfrage bleibt liegen.
                     </h2>
-                    <p class="text-base text-inkMuted leading-relaxed mt-4">
-                        Drei Stufen, die aufeinander aufbauen: erst automatisieren, dann vorhersagen, dann alles sichtbar machen.
+                    <p class="text-lg text-ink leading-relaxed mt-4">
+                        Am meisten bringt der erste Schritt: Ein Assistent übernimmt E-Mails, Anrufe und Bewertungen. Wenn Sie möchten, bauen wir darauf auf.
                     </p>
-                    <!-- Datenschutz: kurz erwähnt (Flaggen sind dekorativ, der Text trägt die Aussage) -->
-                    <p class="text-sm text-inkMuted leading-relaxed mt-4">
-                        Wir achten bei jedem Projekt auf Datenschutz nach DSGVO und Bundesdatenschutzgesetz (BDSG).
-                    </p>
-                    <div class="mt-3 flex flex-wrap gap-2 text-xs text-ink">
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 border border-silverBorder"><span aria-hidden="true">🇪🇺</span>DSGVO-konform</span>
-                        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/80 border border-silverBorder"><span aria-hidden="true">🇩🇪</span>BDSG-konform</span>
-                    </div>
+                    <!-- Datenschutz in Alltagssprache -->
+                    <ul class="mt-5 flex flex-wrap gap-2 text-sm text-ink">
+                        <li class="px-3.5 py-2 rounded-full bg-paperDark/80 border border-silverBorder">Ihre Daten bleiben in der EU</li>
+                        <li class="px-3.5 py-2 rounded-full bg-paperDark/80 border border-silverBorder">Keine KI wird mit Ihren Daten trainiert</li>
+                        <li class="px-3.5 py-2 rounded-full bg-paperDark/80 border border-silverBorder">Datenschutz nach DSGVO</li>
+                    </ul>
                 </div>
                 <!-- Stufe 01: Karte links, Workflow-Demo rechts (mobil darunter) -->
                 <div class="grid lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] gap-6 lg:gap-x-12 items-start">
                 <article class="silver-card rounded-2xl border border-silverBorder p-7 sm:p-8 flex flex-col justify-between reveal">
                     <div>
                         <div class="flex items-center justify-between mb-8">
-                            <span class="font-mono text-xs font-medium px-2.5 py-1 rounded-md bg-ink text-paper">Stufe 01</span>
+                            <span class="text-sm font-medium px-2.5 py-1 rounded-md bg-ink text-paper">Stufe 1</span>
                             <svg class="w-6 h-6 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                             </svg>
                         </div>
                         <h3 class="font-display text-xl font-semibold text-ink tracking-tight">
-                            KI-Automatisierung
+                            Anfragen beantworten
                         </h3>
-                        <p class="text-sm text-inkMuted mt-3 leading-relaxed">
-                            Schluss mit lästigen Routine-E-Mails und Dauer-Anrufen: Mit <strong>backmail</strong> und <strong>backcall</strong> automatisieren und verbessern wir eure gesamte Kundenkommunikation.
+                        <p class="text-base text-ink mt-3 leading-relaxed">
+                            Ein Assistent liest Ihre E-Mails, nimmt Anrufe an und schreibt Antworten auf Google-Bewertungen. Er bereitet alles vor, Ihr Team prüft und schickt ab.
                         </p>
                     </div>
-                    <ul class="mt-8 pt-5 border-t border-silverBorder space-y-2 text-xs text-inkMuted">
-                        <li class="flex items-start gap-1"><span class="w-1 h-1 mt-1.5 rounded-full bg-ink shrink-0"></span><strong>backmail:</strong>Intelligenter E-Mail-Assistant</li>
-                        <li class="flex items-start gap-1"><span class="w-1 h-1 mt-1.5 rounded-full bg-ink shrink-0"></span><strong>backcall:</strong>KI-Voice-Assistant für Telefonanrufe</li>
-                        <li class="flex items-start gap-1"><span class="w-1 h-1 mt-1.5 rounded-full bg-ink shrink-0"></span>Chatbots und KI-Assistenten, die eure Unterlagen kennen</li>
+                    <ul class="mt-8 pt-5 border-t border-silverBorder space-y-3 text-base text-ink">
+                        <li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 mt-2.5 rounded-full bg-ink shrink-0"></span><span><strong>E-Mail-Assistent</strong> (backmail): sortiert Anfragen und schreibt Antwortentwürfe mit Ihren Bestelldaten</span></li>
+                        <li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 mt-2.5 rounded-full bg-ink shrink-0"></span><span><strong>Telefon-Assistent</strong> (backcall): nimmt Anrufe an, beantwortet einfache Fragen und notiert den Rest</span></li>
+                        <li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 mt-2.5 rounded-full bg-ink shrink-0"></span><span><strong>Antworten auf Google-Bewertungen</strong>: Lob beantwortet er, bei Kritik schreibt er einen Entwurf für Sie</span></li>
+                        <li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 mt-2.5 rounded-full bg-ink shrink-0"></span><span>Ein Assistent, der Fragen aus Ihren eigenen Unterlagen beantwortet</span></li>
                     </ul>
+                    <p class="mt-4 text-sm text-inkMuted">E-Mail- und Telefon-Assistent gibt es als Prototypen. Wir zeigen sie Ihnen gern an Beispielen.</p>
                     <!-- backcall-Ablauf (früher eigene Station der Journey) -->
                     <div class="mt-6 pt-5 border-t border-silverBorder">
-                        <h4 class="text-sm font-semibold text-ink">So läuft ein Anruf mit backcall</h4>
-                        <ol class="mt-3 space-y-2 text-xs text-inkMuted list-none">
-                            <li class="flex gap-2"><span class="tabular-nums text-ink">1.</span>Anruf kommt rein, backcall nimmt ab</li>
-                            <li class="flex gap-2"><span class="tabular-nums text-ink">2.</span>Das Anliegen wird erkannt, einfache Fragen direkt beantwortet</li>
-                            <li class="flex gap-2"><span class="tabular-nums text-ink">3.</span>Nach dem Ausweisen: Auskunft aus euren Daten</li>
-                            <li class="flex gap-2"><span class="tabular-nums text-ink">4.</span>Vorläufiger Eintrag, Formular oder Nachricht wird angelegt</li>
-                            <li class="flex gap-2"><span class="tabular-nums text-ink">5.</span>Euer Team prüft und bestätigt jeden Fall</li>
+                        <h4 class="text-base font-semibold text-ink">So läuft ein Anruf mit dem Telefon-Assistenten</h4>
+                        <ol class="mt-3 space-y-2 text-base text-ink list-none">
+                            <li class="flex gap-2"><span class="tabular-nums">1.</span>Ein Anruf kommt rein, der Assistent nimmt ab.</li>
+                            <li class="flex gap-2"><span class="tabular-nums">2.</span>Er versteht das Anliegen und beantwortet einfache Fragen sofort.</li>
+                            <li class="flex gap-2"><span class="tabular-nums">3.</span>Nennt der Anrufer z. B. seine Bestellnummer, sagt er ihm, wie weit die Bestellung ist.</li>
+                            <li class="flex gap-2"><span class="tabular-nums">4.</span>Alles andere schreibt er als Notiz oder Rückrufbitte auf.</li>
+                            <li class="flex gap-2"><span class="tabular-nums">5.</span>Ihr Team prüft und bestätigt jeden Fall.</li>
                         </ol>
                     </div>
                 </article>
@@ -92,26 +92,26 @@ const CHAINS = {
                 <article class="silver-card rounded-2xl border border-silverBorder p-7 sm:p-8 flex flex-col justify-between reveal">
                     <div>
                         <div class="flex items-center justify-between mb-8">
-                            <span class="font-mono text-xs font-medium px-2.5 py-1 rounded-md bg-paper border border-silverBorder text-ink">Stufe 02</span>
+                            <span class="text-sm font-medium px-2.5 py-1 rounded-md bg-paper border border-silverBorder text-ink">Stufe 2</span>
                             <svg class="w-6 h-6 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/>
                             </svg>
                         </div>
                         <h3 class="font-display text-xl font-semibold text-ink tracking-tight">
-                            Prognosen &amp; Machine Learning
+                            Vorausplanen
                         </h3>
-                        <p class="text-sm text-inkMuted mt-3 leading-relaxed">
-                            Wenn Abläufe automatisiert sind, entstehen saubere Daten. Daraus lernen unsere Modelle: Absatz, Bestand und Nachfrage werden vorhersagbar statt geschätzt.
+                        <p class="text-base text-ink mt-3 leading-relaxed">
+                            Wenn Anfragen sauber erfasst sind, kann eine KI daraus lernen: wie viel Sie nächsten Monat verkaufen, was Sie nachbestellen sollten und wann viel los ist.
                         </p>
                     </div>
-                    <ul class="mt-8 pt-5 border-t border-silverBorder space-y-2 text-xs text-inkMuted">
-                        <li class="flex items-start gap-2"><span class="w-1 h-1 mt-1.5 rounded-full bg-ink shrink-0"></span>Prognosen für Absatz, Bestand und Nachfrage</li>
-                        <li class="flex items-start gap-2"><span class="w-1 h-1 mt-1.5 rounded-full bg-ink shrink-0"></span>Auf eure Daten und euer Geschäft zugeschnitten</li>
-                        <li class="flex items-start gap-2"><span class="w-1 h-1 mt-1.5 rounded-full bg-ink shrink-0"></span>Erkennt Muster, z. B. welche Kunden abspringen könnten</li>
+                    <ul class="mt-8 pt-5 border-t border-silverBorder space-y-2 text-base text-ink">
+                        <li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 mt-2.5 rounded-full bg-ink shrink-0"></span>Vorhersagen für Verkauf, Lager und Nachfrage</li>
+                        <li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 mt-2.5 rounded-full bg-ink shrink-0"></span>Auf Ihre Zahlen und Ihr Geschäft zugeschnitten</li>
+                        <li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 mt-2.5 rounded-full bg-ink shrink-0"></span>Zeigt früh, welche Kunden abspringen könnten</li>
                     </ul>
                 </article>
                 <div class="relative lg:col-start-2 lg:row-start-1 lg:row-span-2">
-                    <DemoLink label="Daten aus dem Ablauf → Prognose" />
+                    <DemoLink label="Aus den Anfragen wird eine Vorhersage" />
                     <ForecastDemo />
                 </div>
                 <ServiceChain chain={CHAINS.ml} />
@@ -127,26 +127,26 @@ const CHAINS = {
                 <article class="silver-card rounded-2xl border border-silverBorder p-7 sm:p-8 flex flex-col justify-between reveal">
                     <div>
                         <div class="flex items-center justify-between mb-8">
-                            <span class="font-mono text-xs font-medium px-2.5 py-1 rounded-md bg-paper border border-silverBorder text-ink">Stufe 03</span>
+                            <span class="text-sm font-medium px-2.5 py-1 rounded-md bg-paper border border-silverBorder text-ink">Stufe 3</span>
                             <svg class="w-6 h-6 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/>
                             </svg>
                         </div>
                         <h3 class="font-display text-xl font-semibold text-ink tracking-tight">
-                            Dashboards &amp; BI
+                            Alles auf einen Blick
                         </h3>
-                        <p class="text-sm text-inkMuted mt-3 leading-relaxed">
-                            Zum Schluss führen wir alles zusammen: Kennzahlen aus der Automatisierung, die Prognosen der Modelle und eure bestehenden Daten – in einer Übersicht, die euer Team täglich nutzt.
+                        <p class="text-base text-ink mt-3 leading-relaxed">
+                            Zum Schluss bringen wir alles auf eine Seite: was die Assistenten erledigt haben, was die Vorhersagen sagen und Ihre wichtigsten Zahlen.
                         </p>
                     </div>
-                    <ul class="mt-8 pt-5 border-t border-silverBorder space-y-2 text-xs text-inkMuted">
-                        <li class="flex items-start gap-2"><span class="w-1 h-1 mt-1.5 rounded-full bg-ink shrink-0"></span>Übersichtliche Dashboards mit euren wichtigsten Kennzahlen</li>
-                        <li class="flex items-start gap-2"><span class="w-1 h-1 mt-1.5 rounded-full bg-ink shrink-0"></span>Eigene kleine Tools und Anbindungen an eure Systeme</li>
-                        <li class="flex items-start gap-2"><span class="w-1 h-1 mt-1.5 rounded-full bg-ink shrink-0"></span>Eure Daten an einem Ort, sauber und aktuell</li>
+                    <ul class="mt-8 pt-5 border-t border-silverBorder space-y-2 text-base text-ink">
+                        <li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 mt-2.5 rounded-full bg-ink shrink-0"></span>Eine Übersicht mit Ihren wichtigsten Zahlen</li>
+                        <li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 mt-2.5 rounded-full bg-ink shrink-0"></span>Kleine Helfer, die mit Ihren Programmen zusammenarbeiten</li>
+                        <li class="flex items-start gap-2.5"><span class="w-1.5 h-1.5 mt-2.5 rounded-full bg-ink shrink-0"></span>Ihre Zahlen an einem Ort, sauber und aktuell</li>
                     </ul>
                 </article>
                 <div class="relative lg:col-start-2 lg:row-start-1 lg:row-span-2">
-                    <DemoLink label="Ablauf + Prognose → Dashboard" />
+                    <DemoLink label="Alles auf einer Seite" />
                     <DashboardDemo />
                 </div>
                 <ServiceChain chain={CHAINS.bi} />

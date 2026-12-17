@@ -13,10 +13,10 @@ export const SITE_CONFIG = {
 
 /**
  * Erzeugt die offizielle Calendly-Inline-Embed-URL inklusive embed_type=Inline
- * und den vinje-Markenfarben (Paper #F7F6F2 & Ink #141414).
+ * und den vinje-Markenfarben, dunkel wie die Seite (Hintergrund #171717, Schrift Paper #F7F6F2).
  */
 export function getStyledCalendlyUrl(baseUrl = SITE_CONFIG.calendlyUrl): string {
   const cleanUrl = baseUrl.startsWith('http') ? baseUrl : `https://${baseUrl}`;
   const separator = cleanUrl.includes('?') ? '&' : '?';
-  return `${cleanUrl}${separator}embed_type=Inline&hide_gdpr_banner=1&background_color=f7f6f2&text_color=141414&primary_color=141414`;
+  return `${cleanUrl}${separator}embed_type=Inline&hide_gdpr_banner=1&background_color=171717&text_color=f7f6f2&primary_color=f7f6f2`;
 }
