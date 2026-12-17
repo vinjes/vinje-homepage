@@ -17,19 +17,19 @@
         <!-- Desktop Navigation Links -->
         <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-inkMuted">
             <a href="#leistungen" class="hover:text-ink transition-colors">Leistungen</a>
-            <a href="#ansatz" class="hover:text-ink transition-colors">Ansatz</a>
+            <a href="#ansatz" class="hover:text-ink transition-colors">So arbeiten wir</a>
             <a href="#ueber-uns" class="hover:text-ink transition-colors">Über uns</a>
             <a href="#kontakt" class="hover:text-ink transition-colors">Kontakt</a>
         </nav>
 
         <!-- CTA Button & Mobile Menu Trigger -->
         <div class="flex items-center gap-3">
-            <a href="#kontakt" class="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-ink text-paper text-sm font-medium hover:bg-ink/85 transition-colors">
-                <span>Projekt anfragen</span>
+            <button type="button" data-calendly-open class="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-ink text-paper text-sm font-medium hover:bg-ink/85 transition-colors cursor-pointer">
+                <span>Erstgespräch vereinbaren</span>
                 <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none">
                     <path d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-            </a>
+            </button>
             
             <!-- Mobile Hamburger Button -->
             <button id="mobile-menu-btn" type="button" class="md:hidden p-2.5 rounded-xl border border-silverBorder text-ink hover:bg-paperDark transition-colors" aria-label="Menü öffnen" aria-expanded="false" aria-controls="mobile-menu">
@@ -44,14 +44,14 @@
     <div id="mobile-menu" class="hidden md:hidden border-t border-silverBorder bg-paper px-5 py-5 space-y-4">
         <nav class="flex flex-col space-y-3 text-base font-medium text-ink">
             <a href="#leistungen" class="mobile-nav-link py-1.5 hover:text-inkMuted">Leistungen</a>
-            <a href="#ansatz" class="mobile-nav-link py-1.5 hover:text-inkMuted">Ansatz</a>
+            <a href="#ansatz" class="mobile-nav-link py-1.5 hover:text-inkMuted">So arbeiten wir</a>
             <a href="#ueber-uns" class="mobile-nav-link py-1.5 hover:text-inkMuted">Über uns</a>
             <a href="#kontakt" class="mobile-nav-link py-1.5 hover:text-inkMuted">Kontakt</a>
         </nav>
         <div class="pt-2 border-t border-silverBorder">
-            <a href="#kontakt" class="mobile-nav-link w-full inline-flex justify-center items-center gap-2 px-5 py-3 rounded-full bg-ink text-paper text-sm font-medium">
-                Projekt anfragen
-            </a>
+            <button type="button" data-calendly-open class="mobile-nav-link w-full inline-flex justify-center items-center gap-2 px-5 py-3 rounded-full bg-ink text-paper text-base font-medium cursor-pointer">
+                Erstgespräch vereinbaren
+            </button>
         </div>
     </div>
 </header>

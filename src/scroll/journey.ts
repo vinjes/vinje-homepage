@@ -25,8 +25,8 @@ const RV = span('to-graph') * 0.3;
 // Feste Orte in der Welt: Ablauf-Pfad, Vincent & Jesse
 const PROCESS_C = new THREE.Vector3(-8, -27, 10);
 const ABOUT_C = new THREE.Vector3(14, -30, 6);
-const INK = new THREE.Color('#141414');
-const EDGE = new THREE.Color('#8F8D85');
+const INK = new THREE.Color('#F7F6F2'); // Kern der Knoten und Stern: Paper-Weiß auf Schwarz (Visitenkarte)
+const EDGE = new THREE.Color('#8A8884');
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (e0: number, e1: number, x: number) => {
@@ -350,6 +350,10 @@ export function mountJourney(section: HTMLElement | null) {
   POSES.about = near(ABOUT_C, 14);
   // Mobil: Motive mittig und oberhalb des Textblocks
   if (mobile) POSES.contact = { pos: [0, -1, 24], look: [0, -2, 0] };
+  // Posteingang (Knoten 0): Desktop rechts neben dem Text, mobil oberhalb davon
+  const [hx, hy, hz] = graph.final.subarray(0, 3);
+  const [ox, oy] = mobile ? [0, -3] : [-1.3, 0];
+  POSES.inbox = { look: [hx + ox, hy + oy, hz], pos: [hx + ox, hy + oy + 0.4, hz + 6.5] };
   buildKeyframes();
 
   // Knoten (weicher Punkt, Hubs mit Ring; Farbe zwischen Ink und Silber)
@@ -360,7 +364,7 @@ export function mountJourney(section: HTMLElement | null) {
   nodeGeo.setAttribute('aTone', new THREE.BufferAttribute(graph.tone, 1));
   nodeGeo.setAttribute('aRing', new THREE.BufferAttribute(graph.ring, 1));
   const nodeMat = new THREE.ShaderMaterial({
-    uniforms: { uPx, uFar, uInk: { value: INK }, uSilver: { value: new THREE.Color('#9C9A92') } },
+    uniforms: { uPx, uFar, uInk: { value: INK }, uSilver: { value: new THREE.Color('#8A8884') } },
     vertexShader: `
       attribute float aSize;
       attribute float aAlpha;
@@ -431,6 +435,10 @@ export function mountJourney(section: HTMLElement | null) {
   });
   world.add(new THREE.LineSegments(edgeGeo, edgeMat));
 
+  // Kanten am Posteingang (Knoten 0): beim Zoom fließen alle Datenströme dorthin
+  const inboxEdges: number[] = [];
+  for (let e = 0; e < E; e++) if (graph.edges[e * 2] === 0 || graph.edges[e * 2 + 1] === 0) inboxEdges.push(e);
+
   // Datenströme auf den Kanten
   const FLOW = mobile ? 50 : 180;
   const flowPos = new Float32Array(FLOW * 3);
@@ -445,7 +453,7 @@ export function mountJourney(section: HTMLElement | null) {
   }
   const flowGeo = new THREE.BufferGeometry();
   flowGeo.setAttribute('position', new THREE.BufferAttribute(flowPos, 3));
-  const flowMat = new THREE.PointsMaterial({ color: 0x141414, size: 0.07, map: dot, transparent: true, opacity: 0, depthWrite: false });
+  const flowMat = new THREE.PointsMaterial({ color: 0xf7f6f2, size: 0.07, map: dot, transparent: true, opacity: 0, depthWrite: false });
   world.add(new THREE.Points(flowGeo, flowMat));
 
   // Hintergrund-Partikel (Anrufe, Dokumente): treiben ungeordnet und verschmelzen später mit den Knoten
@@ -462,9 +470,16 @@ export function mountJourney(section: HTMLElement | null) {
   }
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
-  const dustMat = new THREE.PointsMaterial({ color: 0x555555, size: 0.12, map: dot, transparent: true, opacity: 0, depthWrite: false });
+  const dustMat = new THREE.PointsMaterial({ color: 0xb4b2ac, size: 0.12, map: dot, transparent: true, opacity: 0, depthWrite: false });
   const dustPts = new THREE.Points(dustGeo, dustMat);
   world.add(dustPts);
+
+  // Vincent & Jesse: zwei verbundene Knoten bei „Über uns“; ihre Fotos wachsen darauf und fliegen in die Karten (syncPeople)
+  const PEOPLE = [ABOUT_C.clone().add(new THREE.Vector3(-2.4, 2.3, 0)), ABOUT_C.clone().add(new THREE.Vector3(0.8, 2.8, 0))]; // über den Karten, damit die Fotos frei stehen, bevor sie hineinfliegen
+  const peopleGeo = new THREE.BufferGeometry().setFromPoints(PEOPLE);
+  const peopleMat = new THREE.PointsMaterial({ color: 0xf7f6f2, size: 0.45, map: dot, transparent: true, opacity: 0, depthWrite: false });
+  const peopleLineMat = new THREE.LineBasicMaterial({ color: EDGE, transparent: true, opacity: 0 });
+  world.add(new THREE.Points(peopleGeo, peopleMat), new THREE.Line(peopleGeo, peopleLineMat));
 
   // Äußere Welt (world.ts): mehrere tausend Knoten, komplett im Vertex-Shader
   const outer = buildWorld(mobile ? 1200 : 4000, mulberry32(23), { uPx, uFar });
@@ -488,6 +503,70 @@ export function mountJourney(section: HTMLElement | null) {
       on: null as boolean | null, // erster Frame schreibt immer
     };
   });
+
+  // Beschriftungen an Knoten; Texte der Stationen dürfen sie nicht überdecken (Rechtecke beim Resize gemessen)
+  const labels = Array.from(section.querySelectorAll<HTMLElement>('[data-node-label]')).map((el) => ({ el, i: Number(el.dataset.nodeLabel), w: 0 }));
+  const textEls = Array.from(section.querySelectorAll<HTMLElement>('[data-scene="graph"], [data-scene="inbox"]'));
+  let textRects: DOMRect[] = [];
+  const measureLabels = () => {
+    textRects = textEls.map((el) => el.getBoundingClientRect());
+    for (const l of labels) l.w = l.el.offsetWidth;
+  };
+  const steps = Array.from(section.querySelectorAll<HTMLElement>('[data-step]'));
+  const lv = new THREE.Vector3();
+  const syncLabels = (p: number) => {
+    const vis = tw('labelsIn', p) * (1 - tw('labelsOut', p));
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    for (const l of labels) {
+      let a = vis * nodeAlpha[l.i];
+      if (a > 0.001) {
+        lv.fromArray(nodePos, l.i * 3).applyMatrix4(world.matrixWorld).project(camera);
+        const x = (lv.x * 0.5 + 0.5) * w;
+        const y = (-lv.y * 0.5 + 0.5) * h;
+        const hit = textRects.some((r) => x + 14 + l.w > r.left - 8 && x < r.right + 8 && y + 20 > r.top && y - 20 < r.bottom);
+        if (lv.z > 1 || hit || x < 0 || x + l.w > w || y < 0 || y > h) a = 0;
+        // im Posteingang tritt alles außer dem Posteingang zurück
+        else if (l.i > 0) a *= 1 - 0.8 * focus(p);
+        css(l.el, 'transform', `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`);
+      }
+      css(l.el, 'opacity', a > 0.001 ? String(a) : '0');
+    }
+    // Schritte im Posteingang: einer nach dem anderen, der erste steht schon beim Ankommen
+    steps.forEach((el, k) => css(el, 'opacity', String(0.15 + 0.85 * smooth(at('inbox', -0.15 + k * 0.25), at('inbox', -0.05 + k * 0.25), p))));
+  };
+
+  // Fotos fliegen nur, wenn die Karten neben dem Bild stehen (zweispaltig ab 1024px); sonst zeigen die Karten ihre Fotos wie immer
+  const flyers = Array.from(section.querySelectorAll<HTMLElement>('[data-person-fly]'));
+  const cardImgs = Array.from(section.querySelectorAll<HTMLElement>('[data-person]'));
+  const wide = window.matchMedia('(min-width: 1024px)');
+  const FLY = 72; // Ausgangsgröße der Flug-Fotos in px (CSS .journey-people img)
+  const pv = new THREE.Vector3();
+  const syncPeople = (p: number) => {
+    const show = tw('peopleIn', p);
+    peopleMat.opacity = show;
+    peopleLineMat.opacity = 0.6 * show;
+    const on = wide.matches && !reduced;
+    const grow = tw('peopleGrow', p);
+    const fly = on ? tw('peopleFly', p) : 1;
+    const landed = fly >= 0.999;
+    flyers.forEach((el, k) => {
+      const card = cardImgs[k];
+      if (!card) return;
+      css(card, 'opacity', landed ? '1' : '0');
+      const a = on && !landed ? grow : 0;
+      css(el, 'opacity', a > 0.001 ? String(Math.min(1, a * 1.5)) : '0');
+      if (a <= 0.001) return;
+      pv.copy(PEOPLE[k]).applyMatrix4(world.matrixWorld).project(camera);
+      const nx = (pv.x * 0.5 + 0.5) * canvas.clientWidth;
+      const ny = (-pv.y * 0.5 + 0.5) * canvas.clientHeight;
+      const r = card.getBoundingClientRect();
+      const sz = lerp(lerp(10, FLY, grow), r.width, fly);
+      const x = lerp(nx, r.left + r.width / 2, fly) - sz / 2;
+      const y = lerp(ny, r.top + r.height / 2, fly) - sz / 2;
+      css(el, 'transform', `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(sz / FLY).toFixed(3)})`);
+    });
+  };
 
   const svcRail = section.querySelector<HTMLElement>('[data-svc-rail]');
   const svcFill = section.querySelector<HTMLElement>('[data-svc-fill]');
@@ -517,8 +596,18 @@ export function mountJourney(section: HTMLElement | null) {
     lowerVeil: [at('to-services', 0.5), at('services-ki', 0.15)],
     // ab Arbeitsweise: Graph tritt hinter Karten und Texte zurück
     quiet: [at('services-bi', 0.8), at('process', 0.2)],
+    // Posteingang im Fokus: an, solange die Kamera davor steht
+    focusIn: [at('to-inbox', 0.4), at('inbox', 0)],
+    focusOut: [at('to-services', 0), at('to-services', 0.3)],
+    labelsIn: [at('to-graph', 0.85), at('graph', 0)],
+    labelsOut: [at('to-services', 0), at('to-services', 0.25)],
+    // Vincent & Jesse: Knoten erscheinen, Fotos wachsen, wenn die Kamera ankommt (steht ab about 0.3), dann Flug in die Karten
+    peopleIn: [at('process', 0.6), at('about', 0)],
+    peopleGrow: [at('about', 0.1), at('about', 0.3)],
+    peopleFly: [at('about', 0.33), at('about', 0.5)],
   } satisfies Record<string, [number, number]>;
   const tw = (k: keyof typeof T, p: number) => smooth(T[k][0], T[k][1], p);
+  const focus = (p: number) => tw('focusIn', p) * (1 - tw('focusOut', p));
 
   // Knotenpositionen: ordnen sich von verstreut zu Clustern
   nodeSize.set(graph.size);
@@ -532,6 +621,8 @@ export function mountJourney(section: HTMLElement | null) {
       nodePos[j + 2] = lerp(graph.scatter[j + 2], graph.final[j + 2], org) + drift * 0.5;
       nodeAlpha[i] = smooth(graph.reveal[i], graph.reveal[i] + RV, p);
     }
+    nodeSize[0] = graph.size[0] * (1 + 0.8 * focus(p));
+    nodeGeo.attributes.aSize.needsUpdate = true;
     nodeGeo.attributes.position.needsUpdate = true;
     nodeGeo.attributes.aAlpha.needsUpdate = true;
   };
@@ -573,10 +664,12 @@ export function mountJourney(section: HTMLElement | null) {
   const syncFlow = (p: number, t: number, revealed: number) => {
     flowMat.opacity = 0.8 * tw('flowIn', p) * (1 - tw('quiet', p) * 0.8);
     const n = Math.max(1, revealed);
+    const toInbox = inboxEdges.length > 0 && focus(p) > 0.5;
     for (let k = 0; k < FLOW; k++) {
-      const e = Math.floor(flowSel[k] * n) % n;
-      const a = graph.edges[e * 2] * 3;
-      const b = graph.edges[e * 2 + 1] * 3;
+      const e = toInbox ? inboxEdges[Math.floor(flowSel[k] * inboxEdges.length)] : Math.floor(flowSel[k] * n) % n;
+      let a = graph.edges[e * 2] * 3;
+      let b = graph.edges[e * 2 + 1] * 3;
+      if (toInbox && a === 0) [a, b] = [b, a]; // Mails laufen in den Posteingang hinein
       const u = fract(flowOff[k] + t * flowSpd[k]);
       for (let c = 0; c < 3; c++) flowPos[k * 3 + c] = lerp(nodePos[a + c], nodePos[b + c], u);
     }
@@ -591,7 +684,7 @@ export function mountJourney(section: HTMLElement | null) {
     keyframe(p, 'look', look);
     keyframe(p, 'pos', pos);
     // Dolly-Zoom im ersten Übergang (Brennweite gegen Kamerafahrt), umgekehrt beim großen Herauszoom
-    const f = FOV + 16 * bump('to-graph', p) - 16 * bump('to-services', p);
+    const f = FOV + 16 * bump('to-graph', p) + 12 * bump('to-inbox', p) - 16 * bump('to-services', p);
     if (f !== fov) {
       fov = f;
       camera.fov = f;
@@ -671,6 +764,9 @@ export function mountJourney(section: HTMLElement | null) {
     outer.uniforms.uFlow.value = 1 - tw('quiet', p) * 0.85;
     syncOverlay(p);
     renderer.render(scene, camera);
+    // nach dem Rendern: Matrizen von Welt und Kamera sind aktuell
+    syncLabels(p);
+    syncPeople(p);
   };
 
   // Zustand: Scroll-Ziel, geglätteter Wert, Mauszeiger
@@ -698,7 +794,7 @@ export function mountJourney(section: HTMLElement | null) {
   };
 
   // Scroll → p je Segment: Stationen haben wenig p auf langer Strecke (Plateau), Übergänge bremsen zu ihnen hin ab.
-  // Unterer Teil (flow): Fortschritt an der Bildschirmmitte; die 50vh-Lücke (journey-tail) schließt an die Strecke an.
+  // Unterer Teil (flow): Fortschritt an der Bildschirmmitte; die Lücke (journey-tail) schließt an die Strecke an.
   const computeP = () => {
     const y = -section.getBoundingClientRect().top;
     const yc = y + window.innerHeight / 2;
@@ -743,6 +839,7 @@ export function mountJourney(section: HTMLElement | null) {
   const onResize = () => {
     resize();
     measure();
+    measureLabels();
     pTarget = computeP();
     if (reduced) update(pCur, 0);
   };
@@ -764,6 +861,7 @@ export function mountJourney(section: HTMLElement | null) {
   // Inhalte im unteren Teil ändern ihre Höhe (Kalender, Formular-Bestätigung, Webfonts, Bilder)
   new ResizeObserver(() => {
     measure();
+    measureLabels();
     pTarget = computeP();
   }).observe(section);
 
@@ -784,6 +882,7 @@ export function mountJourney(section: HTMLElement | null) {
   io.observe(section);
 
   measure();
+  measureLabels();
   pTarget = pCur = computeP();
   update(pCur, 0);
   start();

@@ -16,26 +16,26 @@ const web3formsKey = SITE_CONFIG.web3formsAccessKey;
             <!-- Linke Spalte: Direkte Kontaktdaten (von der Visitenkarte) -->
             <div class="lg:col-span-5 space-y-8 reveal">
                 <div>
-                    <span class="text-xs font-mono uppercase tracking-widest text-inkMuted">Kontakt &amp; Potenzial-Check</span>
+                    <span class="text-base font-medium text-inkMuted">Kontakt</span>
                     <h2 class="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink mt-2">
-                        Bereit für den nächsten Schritt?
+                        Erzählen Sie uns, was Sie Zeit kostet.
                     </h2>
-                    <p class="text-base text-inkMuted mt-4 leading-relaxed">
-                        Wählt euer Fokusthema für eine schriftliche Ersteinschätzung innerhalb von 24 Stunden – oder bucht euch direkt einen 20-minütigen Kennenlern-Slot im Kalender.
+                    <p class="text-lg text-ink mt-4 leading-relaxed">
+                        Buchen Sie direkt ein Erstgespräch im Kalender (20 Minuten) oder schreiben Sie uns ein paar Zeilen. Wir melden uns persönlich bei Ihnen.
                     </p>
                 </div>
 
                 <!-- Visitenkarten-Kontaktdaten Box -->
-                <div class="p-6 rounded-2xl bg-white/80 border border-silverBorder space-y-4">
-                    <div class="text-xs font-mono uppercase tracking-wider text-inkMuted">Direkter Kontakt</div>
+                <div class="p-6 rounded-2xl bg-paperDark/80 border border-silverBorder space-y-4">
+                    <div class="text-sm font-medium text-inkMuted">Direkter Kontakt</div>
                     
-                    <div class="space-y-3 text-sm">
+                    <div class="space-y-3 text-base">
                         <div class="flex items-center justify-between gap-2">
                             <a href="mailto:info@vinje.de" class="font-medium text-ink hover:underline flex items-center gap-2.5">
                                 <svg class="w-4 h-4 text-inkMuted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
                                 info@vinje.de
                             </a>
-                            <button type="button" id="copy-email-btn" class="text-xs px-2.5 py-1 rounded-md bg-paper border border-silverBorder text-inkMuted hover:text-ink hover:border-ink transition-colors cursor-pointer">
+                            <button type="button" id="copy-email-btn" class="text-sm px-2.5 py-1 rounded-md bg-paper border border-silverBorder text-inkMuted hover:text-ink hover:border-ink transition-colors cursor-pointer">
                                 Kopieren
                             </button>
                         </div>
@@ -56,29 +56,29 @@ const web3formsKey = SITE_CONFIG.web3formsAccessKey;
 
             <!-- Rechte Spalte: Umschalter zwischen 2-Klick-Projektkonfigurator & eingebettetem Calendly -->
             <div class="lg:col-span-7 reveal">
-                <div class="rounded-2xl bg-white/90 border border-silverBorder p-6 sm:p-9 shadow-[0_20px_50px_-20px_rgba(24,24,24,0.08)]">
+                <div class="rounded-2xl bg-paperDark/90 border border-silverBorder p-6 sm:p-9 shadow-[0_20px_50px_-20px_rgba(24,24,24,0.08)]">
                     
                     <!-- Modus-Tabs: Formular vs. Calendly -->
                     <div class="grid grid-cols-2 gap-1.5 p-1 mb-6 rounded-xl bg-paper border border-silverBorder" role="tablist" aria-label="Kontakt-Modus wählen">
                         <button
                             type="button"
                             id="tab-mode-form"
-                            class="contact-mode-tab py-2.5 px-3 rounded-lg text-xs font-medium bg-ink text-paper transition-all cursor-pointer flex items-center justify-center gap-2"
+                            class="contact-mode-tab py-2.5 px-3 rounded-lg text-sm font-medium bg-ink text-paper transition-all cursor-pointer flex items-center justify-center gap-2"
                         >
                             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/>
                             </svg>
-                            <span>Projekt anfragen</span>
+                            <span>Nachricht schreiben</span>
                         </button>
                         <button
                             type="button"
                             id="tab-mode-calendly"
-                            class="contact-mode-tab py-2.5 px-3 rounded-lg text-xs font-medium text-inkMuted hover:text-ink transition-all cursor-pointer flex items-center justify-center gap-2"
+                            class="contact-mode-tab py-2.5 px-3 rounded-lg text-sm font-medium text-inkMuted hover:text-ink transition-all cursor-pointer flex items-center justify-center gap-2"
                         >
                             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/>
                             </svg>
-                            <span>Termin direkt buchen</span>
+                            <span>Erstgespräch vereinbaren</span>
                         </button>
                     </div>
 
@@ -87,46 +87,46 @@ const web3formsKey = SITE_CONFIG.web3formsAccessKey;
                         <form id="contact-form" data-web3forms-key={web3formsKey} class="space-y-6">
                             <!-- Schritt 1: Themenbereich wählen -->
                             <div>
-                                <label class="block text-xs font-mono uppercase tracking-wider text-inkMuted mb-3">
-                                    01 // Wobei können wir unterstützen?
-                                </label>
+                                <p class="block text-base font-medium text-ink mb-3">
+                                    Worum geht es?
+                                </p>
                                 <div class="grid grid-cols-2 gap-2.5" id="topic-selector">
-                                    <button type="button" data-topic="KI-Automatisierung" class="topic-btn active text-left p-3.5 rounded-xl border border-ink bg-ink text-paper text-sm font-medium transition-all cursor-pointer">
-                                        KI-Automatisierung
+                                    <button type="button" data-topic="E-Mails, Anrufe, Bewertungen" class="topic-btn active text-left p-3.5 rounded-xl border border-ink bg-ink text-paper text-sm font-medium transition-all cursor-pointer">
+                                        E-Mails, Anrufe, Bewertungen
                                     </button>
-                                    <button type="button" data-topic="Machine Learning" class="topic-btn text-left p-3.5 rounded-xl border border-silverBorder bg-paper text-ink text-sm font-medium hover:border-ink transition-all cursor-pointer">
-                                        Machine Learning
+                                    <button type="button" data-topic="Vorausplanen" class="topic-btn text-left p-3.5 rounded-xl border border-silverBorder bg-paper text-ink text-sm font-medium hover:border-ink transition-all cursor-pointer">
+                                        Vorausplanen
                                     </button>
-                                    <button type="button" data-topic="Datenanalyse & BI" class="topic-btn text-left p-3.5 rounded-xl border border-silverBorder bg-paper text-ink text-sm font-medium hover:border-ink transition-all cursor-pointer">
-                                        Datenanalyse &amp; BI
+                                    <button type="button" data-topic="Zahlen auf einen Blick" class="topic-btn text-left p-3.5 rounded-xl border border-silverBorder bg-paper text-ink text-sm font-medium hover:border-ink transition-all cursor-pointer">
+                                        Zahlen auf einen Blick
                                     </button>
-                                    <button type="button" data-topic="Potenzial-Beratung" class="topic-btn text-left p-3.5 rounded-xl border border-silverBorder bg-paper text-ink text-sm font-medium hover:border-ink transition-all cursor-pointer">
-                                        Potenzial-Beratung
+                                    <button type="button" data-topic="Weiß ich noch nicht" class="topic-btn text-left p-3.5 rounded-xl border border-silverBorder bg-paper text-ink text-sm font-medium hover:border-ink transition-all cursor-pointer">
+                                        Weiß ich noch nicht
                                     </button>
                                 </div>
-                                <input type="hidden" id="selected-topic" name="topic" value="KI-Automatisierung">
+                                <input type="hidden" id="selected-topic" name="topic" value="E-Mails, Anrufe, Bewertungen">
                             </div>
 
                             <!-- Schritt 2: Kontaktdaten & Nachricht -->
                             <div class="space-y-4 pt-2 border-t border-silverBorder">
-                                <div class="text-xs font-mono uppercase tracking-wider text-inkMuted pt-1">
-                                    02 // Eure Projektdaten
-                                </div>
+                                <p class="text-base font-medium text-ink pt-1">
+                                    Ihre Angaben
+                                </p>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div>
-                                        <label for="name" class="block text-xs font-medium text-ink mb-1.5">Name / Unternehmen *</label>
+                                        <label for="name" class="block text-sm font-medium text-ink mb-1.5">Name / Unternehmen *</label>
                                         <input type="text" id="name" name="name" required placeholder="Max Mustermann" class="w-full px-4 py-3 rounded-xl bg-paper border border-silverBorder text-sm text-ink placeholder:text-inkMuted/60 focus:outline-none focus:border-ink transition-colors">
                                     </div>
                                     <div>
-                                        <label for="email" class="block text-xs font-medium text-ink mb-1.5">E-Mail-Adresse *</label>
+                                        <label for="email" class="block text-sm font-medium text-ink mb-1.5">E-Mail-Adresse *</label>
                                         <input type="email" id="email" name="email" required placeholder="max@unternehmen.de" class="w-full px-4 py-3 rounded-xl bg-paper border border-silverBorder text-sm text-ink placeholder:text-inkMuted/60 focus:outline-none focus:border-ink transition-colors">
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label for="message" class="block text-xs font-medium text-ink mb-1.5">Kurze Projektbeschreibung *</label>
-                                    <textarea id="message" name="message" rows="3" required placeholder="Welche Prozesse oder Daten möchtet ihr optimieren?" class="w-full px-4 py-3 rounded-xl bg-paper border border-silverBorder text-sm text-ink placeholder:text-inkMuted/60 focus:outline-none focus:border-ink transition-colors resize-none"></textarea>
+                                    <label for="message" class="block text-sm font-medium text-ink mb-1.5">Ihre Nachricht *</label>
+                                    <textarea id="message" name="message" rows="3" required placeholder="Welche Aufgaben kosten Sie oder Ihr Team am meisten Zeit?" class="w-full px-4 py-3 rounded-xl bg-paper border border-silverBorder text-sm text-ink placeholder:text-inkMuted/60 focus:outline-none focus:border-ink transition-colors resize-none"></textarea>
                                 </div>
 
                                 <!-- Unsichtbares Honeypot-Feld gegen Spam-Bots -->
@@ -140,7 +140,7 @@ const web3formsKey = SITE_CONFIG.web3formsAccessKey;
                             <div id="form-error" class="hidden p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 leading-relaxed"></div>
 
                             <button type="submit" id="submit-btn" class="w-full py-3.5 px-6 rounded-full bg-ink text-paper text-sm font-medium hover:bg-ink/85 disabled:opacity-60 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm">
-                                <span id="submit-btn-text">Unverbindliche Anfrage senden</span>
+                                <span id="submit-btn-text">Nachricht senden</span>
                                 <svg id="submit-btn-icon" class="w-4 h-4" viewBox="0 0 16 16" fill="none">
                                     <path d="M3.5 8H12.5M12.5 8L8.5 4M12.5 8L8.5 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                                 </svg>
@@ -154,30 +154,30 @@ const web3formsKey = SITE_CONFIG.web3formsAccessKey;
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
                                 </svg>
                             </div>
-                            <h3 class="font-display text-xl font-semibold text-ink">Vielen Dank für eure Nachricht!</h3>
+                            <h3 class="font-display text-xl font-semibold text-ink">Vielen Dank für Ihre Nachricht!</h3>
                             <p id="success-summary" class="text-sm text-inkMuted max-w-md mx-auto leading-relaxed">
-                                Vincent &amp; Jesse haben eure Anfrage erhalten und melden sich in Kürze bei euch.
+                                Vincent &amp; Jesse haben Ihre Nachricht erhalten und melden sich persönlich bei Ihnen.
                             </p>
                             <button type="button" id="reset-form-btn" class="mt-2 inline-flex items-center px-4 py-2 rounded-full border border-silverBorder text-xs font-medium text-ink hover:border-ink transition-colors cursor-pointer">
-                                Weitere Anfrage stellen
+                                Weitere Nachricht schreiben
                             </button>
                         </div>
                     </div>
 
                     <!-- ANSICHT 2: Eingebetteter Calendly-Kalender -->
                     <div id="contact-calendly-panel" data-embed-url={embedUrl} class="hidden space-y-4">
-                        <div class="flex items-center justify-between text-xs text-inkMuted">
-                            <span>Wählt direkt einen passenden 20-Minuten-Slot:</span>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-sm text-inkMuted">
+                            <span>Wählen Sie einen passenden Termin (20 Minuten):</span>
                             <a
                                 href={rawUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 class="font-mono text-ink hover:underline"
                             >
-                                Calendly extern öffnen ↗
+                                Kalender in neuem Fenster öffnen ↗
                             </a>
                         </div>
-                        <div class="relative rounded-xl overflow-hidden border border-silverBorder bg-[#F7F6F2] h-[640px]">
+                        <div class="relative rounded-xl overflow-hidden border border-silverBorder bg-paperDark h-[640px]">
                             <div id="inline-calendly-loader" class="absolute inset-0 flex items-center justify-center text-xs font-mono text-inkMuted z-0">
                                 Kalender wird geladen …
                             </div>
@@ -253,7 +253,7 @@ const web3formsKey = SITE_CONFIG.web3formsAccessKey;
             btn.classList.remove('border-silverBorder', 'bg-paper', 'text-ink');
             btn.classList.add('border-ink', 'bg-ink', 'text-paper');
             if (hiddenTopicInput) {
-                hiddenTopicInput.value = btn.getAttribute('data-topic') || 'KI-Automatisierung';
+                hiddenTopicInput.value = btn.getAttribute('data-topic') || 'E-Mails, Anrufe, Bewertungen';
             }
         });
     });
@@ -277,7 +277,7 @@ const web3formsKey = SITE_CONFIG.web3formsAccessKey;
             const nameVal = nameInput?.value.trim() || '';
             const emailVal = emailInput?.value.trim() || '';
             const messageVal = messageInput?.value.trim() || '';
-            const topicVal = hiddenTopicInput?.value || 'KI-Automatisierung';
+            const topicVal = hiddenTopicInput?.value || 'E-Mails, Anrufe, Bewertungen';
             const websiteVal = websiteInput?.value.trim() || '';
             const accessKey = contactForm.getAttribute('data-web3forms-key')?.trim() || '';
 
@@ -303,10 +303,10 @@ const web3formsKey = SITE_CONFIG.web3formsAccessKey;
                 if (!accessKey) {
                     const subject = encodeURIComponent(`[vinje Anfrage] ${topicVal} — ${nameVal}`);
                     const body = encodeURIComponent(
-                        `Thema: ${topicVal}\nName / Unternehmen: ${nameVal}\nE-Mail: ${emailVal}\n\nProjektbeschreibung:\n${messageVal}`
+                        `Thema: ${topicVal}\nName / Unternehmen: ${nameVal}\nE-Mail: ${emailVal}\n\nNachricht:\n${messageVal}`
                     );
                     window.location.href = `mailto:info@vinje.de?subject=${subject}&body=${body}`;
-                    successSummary.textContent = `Danke, ${nameVal}! Euer E-Mail-Programm wurde mit eurer Anfrage zum Bereich „${topicVal}“ an info@vinje.de geöffnet.`;
+                    successSummary.textContent = `Danke, ${nameVal}! Ihr E-Mail-Programm hat sich mit Ihrer Nachricht zum Thema „${topicVal}“ an info@vinje.de geöffnet.`;
                     contactForm.classList.add('hidden');
                     formSuccess.classList.remove('hidden');
                     return;
@@ -337,18 +337,18 @@ const web3formsKey = SITE_CONFIG.web3formsAccessKey;
                     throw new Error(result.message || 'Beim Senden der Anfrage ist ein Fehler aufgetreten.');
                 }
 
-                successSummary.textContent = `Danke, ${nameVal}! Vincent & Jesse haben eure Anfrage zum Bereich „${topicVal}“ erhalten und melden sich innerhalb von 24 Stunden bei euch.`;
+                successSummary.textContent = `Danke, ${nameVal}! Vincent & Jesse haben Ihre Nachricht zum Thema „${topicVal}“ erhalten und melden sich persönlich bei Ihnen.`;
                 contactForm.classList.add('hidden');
                 formSuccess.classList.remove('hidden');
             } catch (err: any) {
                 if (formError) {
-                    formError.textContent = err?.message || 'Verbindungsfehler beim Senden. Bitte schreibt uns direkt an info@vinje.de.';
+                    formError.textContent = err?.message || 'Die Nachricht konnte nicht gesendet werden. Bitte schreiben Sie uns direkt an info@vinje.de.';
                     formError.classList.remove('hidden');
                 }
             } finally {
                 if (submitBtn && submitBtnText) {
                     submitBtn.disabled = false;
-                    submitBtnText.textContent = 'Unverbindliche Anfrage senden';
+                    submitBtnText.textContent = 'Nachricht senden';
                 }
             }
         });
