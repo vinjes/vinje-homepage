@@ -44,6 +44,15 @@ const {
 
             revealElements.forEach(el => observer.observe(el));
         });
+
+        // Lichtfleck unter der Maus auf Karten (CSS .glow-card / .silver-card in global.css)
+        document.addEventListener('pointermove', (e) => {
+            const el = (e.target as Element | null)?.closest?.<HTMLElement>('.glow-card, .silver-card');
+            if (!el) return;
+            const r = el.getBoundingClientRect();
+            el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+            el.style.setProperty('--my', `${e.clientY - r.top}px`);
+        }, { passive: true });
     </script>
 </body>
 </html>

@@ -1,11 +1,21 @@
 ---
 import { segStyle } from '../scroll/timeline';
+
+// Ablauf als Diagramm: fünf Schritte auf einer Linie, je Schritt das Ergebnis, das zum nächsten führt
+const STEPS = [
+    { title: 'Kennenlernen', text: 'Sie erzählen uns in 20 Minuten, wo im Alltag Zeit verloren geht.', result: 'Ehrliche Einschätzung, ob wir helfen können' },
+    { title: 'Abläufe ansehen', text: 'Welche Anfragen kommen rein, wer beantwortet sie, wo liegen die Informationen?', result: 'Plan mit Preis: was sich lohnt und was es kostet' },
+    { title: 'Test mit echten Fällen', text: 'Wir richten den Assistenten ein und probieren ihn mit Anfragen aus Ihrem Betrieb aus.', result: 'Sie entscheiden, ob er mitarbeitet' },
+    { title: 'Einführung', text: 'Der Assistent arbeitet mit Ihrem Postfach, Telefon und Ihren Programmen. Wir zeigen Ihrem Team, wie.', result: 'Läuft im Alltag' },
+    { title: 'Betreuung', text: 'Wir passen den Assistenten an und sind erreichbar, wenn etwas hakt.', result: 'Laufend, solange Sie möchten', loop: true },
+];
+// Phasen über den Schritten (Spaltenanzahl auf Desktop)
+const PHASES = [['Verstehen', 2], ['Ausprobieren', 1], ['Im Alltag', 2]] as const;
 ---
 <!-- ==================== 4. ARBEITSWEISE / PROZESS ==================== -->
-<!-- Station process über der Bühne -->
+<!-- Station process über der Bühne: ein Ablaufdiagramm statt loser Kacheln -->
 <section id="ansatz" data-seg="process" class="journey-block py-10 sm:py-14" style={segStyle('process')}>
     <div class="max-w-6xl w-full mx-auto px-5 sm:px-8">
-        <div class="max-w-3xl">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 reveal">
             <div class="max-w-xl">
                 <span class="text-base font-medium text-inkMuted">So arbeiten wir</span>
@@ -14,40 +24,43 @@ import { segStyle } from '../scroll/timeline';
                 </h2>
             </div>
             <p class="text-lg text-ink max-w-md leading-relaxed">
-                Fünf klare Schritte. Sie sprechen dabei immer direkt mit uns beiden.
+                Fünf Schritte. Nach jedem wissen Sie mehr und entscheiden, ob es weitergeht. Sie sprechen dabei immer direkt mit uns beiden.
             </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 mt-10 sm:mt-12">
-            <div class="p-6 rounded-2xl bg-paper border border-silverBorder relative reveal">
-                <div class="text-sm font-medium text-inkMuted mb-3">Schritt 1</div>
-                <h3 class="font-display text-xl font-semibold text-ink">Kennenlernen</h3>
-                <p class="text-base text-ink mt-2.5 leading-relaxed">Sie erzählen uns in 20 Minuten, wo im Alltag Zeit verloren geht. Wir sagen Ihnen ehrlich, ob wir helfen können.</p>
+        <div class="process-flow demo-card mt-10 rounded-3xl border border-silverBorder p-6 sm:p-8 lg:p-10 reveal">
+            <!-- Phasen (Desktop) -->
+            <div class="hidden lg:grid grid-cols-5 gap-6 mb-8" aria-hidden="true">
+                {PHASES.map(([name, span]) => (
+                    <div class="border-t border-silverAccent/60 pt-2 text-sm font-medium text-inkMuted" style={`grid-column: span ${span}`}>{name}</div>
+                ))}
             </div>
-            <div class="p-6 rounded-2xl bg-paper border border-silverBorder relative reveal">
-                <div class="text-sm font-medium text-inkMuted mb-3">Schritt 2</div>
-                <h3 class="font-display text-xl font-semibold text-ink">Wir schauen uns Ihre Abläufe an</h3>
-                <p class="text-base text-ink mt-2.5 leading-relaxed">Welche Anfragen kommen rein, wer beantwortet sie, wo liegen die Informationen? Danach wissen Sie, was sich lohnt und was es kostet.</p>
-            </div>
-            <div class="p-6 rounded-2xl bg-paper border border-silverBorder relative reveal">
-                <div class="text-sm font-medium text-inkMuted mb-3">Schritt 3</div>
-                <h3 class="font-display text-xl font-semibold text-ink">Test mit Ihren echten Fällen</h3>
-                <p class="text-base text-ink mt-2.5 leading-relaxed">Wir richten den Assistenten ein und probieren ihn mit echten Anfragen aus Ihrem Betrieb aus. Sie sehen, ob er hilft, bevor er im Alltag mitarbeitet.</p>
-            </div>
-            <div class="p-6 rounded-2xl bg-paper border border-silverBorder relative reveal">
-                <div class="text-sm font-medium text-inkMuted mb-3">Schritt 4</div>
-                <h3 class="font-display text-xl font-semibold text-ink">Einführung</h3>
-                <p class="text-base text-ink mt-2.5 leading-relaxed">Der Assistent arbeitet mit Ihrem Postfach, Ihrem Telefon und Ihren Programmen. Wir zeigen Ihrem Team, wie es damit arbeitet.</p>
-            </div>
-            <div class="p-6 rounded-2xl bg-paper border border-silverBorder relative reveal sm:col-span-2">
-                <div class="text-sm font-medium text-inkMuted mb-3">Schritt 5</div>
-                <h3 class="font-display text-xl font-semibold text-ink">Wir bleiben Ihr Ansprechpartner</h3>
-                <p class="text-base text-ink mt-2.5 leading-relaxed">Wir betreuen den Assistenten weiter, passen ihn an und sind erreichbar, wenn etwas hakt.</p>
-            </div>
+
+            <ol class="relative grid lg:grid-cols-5 gap-8 lg:gap-6">
+                <!-- Verbindungslinie: mobil senkrecht links, Desktop waagerecht durch die Kreise; zeichnet sich beim Einblenden -->
+                <span class="process-line" aria-hidden="true"></span>
+                {STEPS.map((s, k) => (
+                    <li class="process-step relative flex gap-4 lg:block" style={`--k: ${k}`}>
+                        <span class="process-dot relative z-[1] shrink-0 grid place-items-center w-10 h-10 rounded-full border bg-paper font-display text-sm font-semibold tabular-nums">
+                            {k + 1}
+                        </span>
+                        <div class="lg:mt-5">
+                            <h3 class="font-display text-lg font-semibold text-ink tracking-tight">{s.title}</h3>
+                            <p class="text-[15px] text-inkMuted mt-1.5 leading-relaxed">{s.text}</p>
+                            <p class="mt-3 inline-flex items-start gap-2 rounded-lg border border-silverBorder bg-paper/70 px-3 py-2 text-sm text-ink">
+                                <svg class="w-4 h-4 mt-0.5 shrink-0 text-[#C84B31]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    {s.loop ? <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" /> : <path d="M5 12h14m-5-5 5 5-5 5" />}
+                                </svg>
+                                <span>{s.result}</span>
+                            </p>
+                        </div>
+                    </li>
+                ))}
+            </ol>
         </div>
 
         <!-- Preismodell: einmalige Einrichtung plus Monatsbetrag -->
-        <div class="mt-8 p-6 rounded-2xl bg-paper border border-silverBorder flex flex-col sm:flex-row sm:items-center justify-between gap-4 reveal">
+        <div class="mt-5 p-6 rounded-2xl bg-paper border border-silverBorder flex flex-col sm:flex-row sm:items-center justify-between gap-4 reveal">
             <div class="space-y-1.5">
                 <div class="text-sm font-medium text-inkMuted">Was es kostet</div>
                 <div class="font-display text-lg font-semibold text-ink">
@@ -62,6 +75,63 @@ import { segStyle } from '../scroll/timeline';
                 <span aria-hidden="true">→</span>
             </button>
         </div>
-        </div>
     </div>
 </section>
+
+<style>
+    /* Linie: mobil durch die Kreismitten links (Kreis 2.5rem), Desktop durch die Kreismitten oben */
+    .process-line {
+        position: absolute;
+        left: 1.25rem;
+        top: 1.25rem;
+        bottom: 1.25rem;
+        width: 1px;
+        background: linear-gradient(#8A8884, #2E2E2C);
+        transform-origin: top;
+        transform: scaleY(0);
+        transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
+    }
+    @media (min-width: 1024px) {
+        .process-line {
+            left: 1.25rem;
+            right: calc((100% - 4 * 1.5rem) / 5 - 1.25rem);
+            top: 1.25rem;
+            bottom: auto;
+            width: auto;
+            height: 1px;
+            background: linear-gradient(to right, #8A8884, #8A8884 75%, #C84B31);
+            transform-origin: left;
+            transform: scaleX(0);
+        }
+    }
+    .process-dot {
+        border-color: #8A8884;
+        color: #F7F6F2;
+        transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+    }
+    .process-step:hover .process-dot {
+        background: #F7F6F2;
+        color: #0B0B0B;
+        border-color: #F7F6F2;
+    }
+    /* Schritte erscheinen nacheinander entlang der Linie */
+    .process-step {
+        opacity: 0;
+        translate: 0 12px;
+        transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), translate 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        transition-delay: calc(0.25s + var(--k) * 0.15s);
+    }
+    .process-flow.visible .process-line {
+        transform: none;
+    }
+    .process-flow.visible .process-step {
+        opacity: 1;
+        translate: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .process-line,
+        .process-step {
+            transition: none;
+        }
+    }
+</style>

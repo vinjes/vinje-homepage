@@ -84,33 +84,36 @@ html {
     transform: translateY(0);
 }
 
-/* Leistungs-Demos (src/components/*Demo.astro): Umschalter und Einblend-Animationen */
-.dash-tab[aria-pressed='true'] {
-    background: #141414;
-    color: #F7F6F2;
+/* Hover: Karten heben sich leicht an, ein weicher Lichtfleck folgt der Maus (Position --mx/--my aus Layout.astro) */
+.glow-card,
+.silver-card {
+    position: relative;
 }
-.dash-tab[aria-pressed='false'] {
-    color: #555555;
+.glow-card::after,
+.silver-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(247, 246, 242, 0.09), transparent 65%);
 }
-.dash-draw {
-    stroke-dasharray: 600;
-    animation: dash-draw 1.2s ease-out both;
+.glow-card:hover::after,
+.silver-card:hover::after {
+    opacity: 1;
 }
-.dash-bar {
-    transform-origin: left;
-    animation: dash-grow 0.8s ease-out both;
+.hover-lift {
+    transition: translate 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s, box-shadow 0.35s;
 }
-@keyframes dash-draw {
-    from { stroke-dashoffset: 600; }
-    to { stroke-dashoffset: 0; }
-}
-@keyframes dash-grow {
-    from { transform: scaleX(0); }
+.hover-lift:hover {
+    translate: 0 -4px;
+    border-color: #8A8884;
+    box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7);
 }
 @media (prefers-reduced-motion: reduce) {
-    .dash-draw,
-    .dash-bar {
-        animation: none;
+    .hover-lift:hover {
+        translate: none;
     }
 }
-
