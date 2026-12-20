@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { starPoints } from './star';
-import { P, TIMELINE, at, bump, easeSegment, local, span } from './timeline';
-import { SERVICE_GROUPS, buildWorld } from './world';
+import { mountBrake } from './brake';
+import { buildServiceScenes } from './services3d';
+import { P, STOP_AT, TIMELINE, at, bump, easeSegment, local, span } from './timeline';
+import { NODE_LOOK, PULSE, REPEL, SERVICE_GROUPS, buildWorld } from './world';
 
 /*
  * Scroll-Experience: Ein sticky Canvas, dessen Zustand allein vom Scroll-Fortschritt p (0..1) abhängt.
@@ -27,6 +29,9 @@ const PROCESS_C = new THREE.Vector3(-8, -27, 10);
 const ABOUT_C = new THREE.Vector3(14, -30, 6);
 const INK = new THREE.Color('#F7F6F2'); // Kern der Knoten und Stern: Paper-Weiß auf Schwarz (Visitenkarte)
 const EDGE = new THREE.Color('#8A8884');
+const SIGNAL = new THREE.Color('#C84B31'); // Akzent: Knoten unter der Maus und seine Kanten
+// Art der Anfrage je Cluster (Tooltip beim Hover); Cluster 0–4 tragen die Beschriftungen aus Journey.astro
+const CLUSTER_KIND = ['E-Mail', 'Anruf', 'Google-Bewertung', 'Termin', 'Lagerbestand', 'Bestellung', 'Rückfrage', 'Rechnung', 'Angebot'];
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (e0: number, e1: number, x: number) => {
@@ -181,13 +186,14 @@ function orderEdges(g: Graph) {
 // Stationen des unteren Teils werden beim Start aus der Welt berechnet.
 const POSES: Record<string, Pose> = {
   hero: { pos: [0, 0.4, 15.5], look: [0, 0, 0] },
+  offer: { pos: [1.2, 0.2, 16.5], look: [1.2, 0, 0] }, // lose Anfragen treiben neben dem Text
   graph: { pos: [3.5, 0.6, 14], look: [0.5, 0, 0] }, // der ganze Graph neben dem Hero-Text
   contact: { pos: [-3.5, 0.6, 24], look: [-3.5, 0, 0] }, // zurück zum Kern
 };
 // Zwischenpunkte in Übergängen (Segment, Anteil 0..1, Pose)
 const VIAS: { at: string; t: number; pose: Pose }[] = [
   { at: 'to-graph', t: 0.6, pose: { pos: [-1.8, 3.2, 7.5], look: [-0.5, 0, 0] } }, // Eintauchen in den Graphen
-  { at: 'to-services', t: 0.5, pose: { pos: [-22, 14, 72], look: [-28, 6, -8] } }, // großer Herauszoom in die Welt
+  { at: 'to-svc-mail', t: 0.5, pose: { pos: [-22, 14, 72], look: [-28, 6, -8] } }, // großer Herauszoom in die Welt
 ];
 
 let KF: { p: number; pos: Vec3; look: Vec3 }[] = [];
@@ -254,7 +260,7 @@ export function mountJourney(section: HTMLElement | null) {
     section.classList.add('journey-static');
     return;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Retina voll: Karten und Text in der 3D-Szene bleiben scharf
   renderer.setClearColor(0x000000, 0);
 
   const scene = new THREE.Scene();
@@ -277,6 +283,7 @@ export function mountJourney(section: HTMLElement | null) {
   const starH = mobile ? 4.6 : 5.4;
   const starFrom = new Float32Array(S * 3);
   const starTo = new Float32Array(S * 3);
+  const starCore = new Float32Array(S * 3); // Station offer: der Stern wird zur Kugel aus Licht (der Assistent)
   const starDelay = new Float32Array(S);
   const starSize = new Float32Array(S);
   for (let i = 0; i < S; i++) {
@@ -286,15 +293,31 @@ export function mountJourney(section: HTMLElement | null) {
     starFrom.set([x, y, z], i * 3);
     const d = new THREE.Vector3(x, y, z + (srand() - 0.5) * 2).normalize().multiplyScalar(2 + srand() * 7);
     starTo.set([x + d.x + (srand() - 0.5) * 3, y + d.y + (srand() - 0.5) * 3, z + d.z + (srand() - 0.5) * 4], i * 3);
+    // Fibonacci-Kugel, ein Teil leicht im Inneren
+    const fy = 1 - ((i + 0.5) / S) * 2;
+    const fr = Math.sqrt(1 - fy * fy);
+    const rad = (mobile ? 1.7 : 2.5) * (srand() < 0.8 ? 1 + (srand() - 0.5) * 0.06 : 0.35 + srand() * 0.5);
+    starCore.set([Math.cos(i * 2.39996) * fr * rad, fy * rad, Math.sin(i * 2.39996) * fr * rad], i * 3);
     starDelay[i] = srand();
     starSize[i] = 0.05 + srand() ** 2 * 0.06;
   }
   const uPx = { value: 1 };
   const uFar = { value: 30 };
-  const starU = { uT: { value: 0 }, uTime: { value: 0 }, uPx, uInk: { value: INK } };
+  const shared = {
+    uPx,
+    uFar,
+    uFocus: { value: 15 },
+    uPush: { value: 0 },
+    uRayO: { value: new THREE.Vector3() },
+    uRayD: { value: new THREE.Vector3(0, 0, -1) },
+  };
+  const uTime = { value: 0 };
+  const uDim = { value: 0 }; // 0..1: Hover aktiv, alles außer Knoten und Nachbarn tritt zurück
+  const starU = { uT: { value: 0 }, uOut: { value: 0 }, uTime: { value: 0 }, uPx, uInk: { value: INK } };
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(starFrom, 3));
   starGeo.setAttribute('aTo', new THREE.BufferAttribute(starTo, 3));
+  starGeo.setAttribute('aCore', new THREE.BufferAttribute(starCore, 3));
   starGeo.setAttribute('aDelay', new THREE.BufferAttribute(starDelay, 1));
   starGeo.setAttribute('aSize', new THREE.BufferAttribute(starSize, 1));
   const starGroup = new THREE.Group();
@@ -306,33 +329,49 @@ export function mountJourney(section: HTMLElement | null) {
         uniforms: starU,
         vertexShader: `
           attribute vec3 aTo;
+          attribute vec3 aCore;
           attribute float aDelay;
           attribute float aSize;
           uniform float uT;
+          uniform float uOut;
           uniform float uTime;
           uniform float uPx;
           varying float vA;
+          varying float vK;
           void main() {
-            float k = clamp((uT - aDelay * 0.45) / 0.55, 0.0, 1.0);
+            float k = clamp((uT - aDelay * 0.3) / 0.7, 0.0, 1.0);
             k = k * k * (3.0 - 2.0 * k);
-            vec3 p = mix(position, aTo, k);
+            // Stern → Kugel: die Punkte fliegen erst deutlich nach außen (Richtung aTo) und sammeln sich dann zur Kugel
+            float burst = sin(3.14159 * k) * 0.75;
+            float o = clamp((uOut - aDelay * 0.4) / 0.6, 0.0, 1.0);
+            o = o * o * (3.0 - 2.0 * o);
+            // Kugel dreht sich und atmet leicht
+            float a = uTime * 0.35;
+            vec3 c = vec3(cos(a) * aCore.x + sin(a) * aCore.z, aCore.y, -sin(a) * aCore.x + cos(a) * aCore.z) * (1.0 + 0.03 * sin(uTime * 1.3 + aDelay * 6.0));
+            vec3 p = mix(mix(position, c, k) + (aTo - position) * burst, aTo, o);
             p.xy += 0.025 * vec2(sin(uTime * 0.8 + aDelay * 40.0), cos(uTime * 0.7 + aDelay * 31.0));
             vec4 mv = modelViewMatrix * vec4(p, 1.0);
-            gl_PointSize = aSize * uPx / -mv.z;
+            gl_PointSize = aSize * (1.0 + 0.6 * k) * uPx / -mv.z;
             gl_Position = projectionMatrix * mv;
-            vA = 1.0 - smoothstep(0.5, 1.0, k);
+            // Rückseite der Kugel dunkler: Tiefe
+            vA = (1.0 - smoothstep(0.4, 1.0, o)) * mix(1.0, 0.45 + 0.55 * smoothstep(-2.5, 2.5, c.z), k);
+            vK = k;
           }`,
         fragmentShader: `
           uniform vec3 uInk;
           varying float vA;
+          varying float vK;
           void main() {
-            float a = (1.0 - smoothstep(0.3, 0.5, length(gl_PointCoord - 0.5))) * vA;
+            float d = length(gl_PointCoord - 0.5);
+            // Stern im Hero wie bisher (volle Punkte), als Kugel feine Lichtpunkte mit Hof
+            float a = mix(1.0 - smoothstep(0.3, 0.5, d), (1.0 - smoothstep(0.15, 0.3, d)) + 0.35 * exp(-d * 9.0), vK) * vA;
             if (a < 0.01) discard;
             gl_FragColor = vec4(uInk, a);
             #include <colorspace_fragment>
           }`,
         transparent: true,
         depthWrite: false,
+        blending: THREE.AdditiveBlending,
       }),
     ),
   );
@@ -343,95 +382,188 @@ export function mountJourney(section: HTMLElement | null) {
   // Kamera-Stationen des unteren Teils, abhängig von der Welt
   const sh = mobile ? 0 : -4.5;
   const near = (c: THREE.Vector3, d: number): Pose => ({ look: [c.x + sh, c.y, c.z], pos: [c.x + sh, c.y + d * 0.08, c.z + d] });
-  POSES['services-ki'] = near(SERVICE_GROUPS[0], 26);
-  POSES['services-ml'] = near(SERVICE_GROUPS[1], 26);
-  POSES['services-bi'] = near(SERVICE_GROUPS[2], 26);
+  // Leistungen: 3D-Szenen (services3d.ts) vor den drei Cluster-Gruppen; Desktop rechts neben dem Text, mobil oberhalb
+  const svc = buildServiceScenes(SERVICE_GROUPS, mobile);
+  world.add(svc.group);
+  const SVC = ['svc-mail', 'svc-forecast', 'svc-dash'];
+  const SVC_NEIGHBORS = SVC.map((id) => {
+    const i = TIMELINE.findIndex((x) => x.id === id);
+    return [TIMELINE[i - 1].id, TIMELINE[i + 1].id];
+  });
+  SVC.forEach((id, k) => {
+    const c = svc.centers[k];
+    POSES[id] = mobile
+      ? { look: [c.x, c.y - 2.4, c.z], pos: [c.x, c.y - 1.8, c.z + 9.5] } // mobil skaliert syncCamera den Abstand hoch (zMul)
+      : { look: [c.x - 3.9, c.y, c.z], pos: [c.x - 3.9, c.y + 0.4, c.z + 12.5] }; // Szene füllt die rechte Hälfte
+  });
+  POSES.details = near(SERVICE_GROUPS[1], 46); // weiter Blick über die Welt hinter den Detail-Karten
   POSES.process = near(PROCESS_C, 20);
   POSES.about = near(ABOUT_C, 14);
   // Mobil: Motive mittig und oberhalb des Textblocks
   if (mobile) POSES.contact = { pos: [0, -1, 24], look: [0, -2, 0] };
-  // Posteingang (Knoten 0): Desktop rechts neben dem Text, mobil oberhalb davon
+  // Posteingang (Knoten 0): Desktop rechts neben dem Text, mobil oberhalb davon (fitMobile)
   const [hx, hy, hz] = graph.final.subarray(0, 3);
   const [ox, oy] = mobile ? [0, -3] : [-1.3, 0];
   POSES.inbox = { look: [hx + ox, hy + oy, hz], pos: [hx + ox, hy + oy + 0.4, hz + 6.5] };
+  /*
+   * Mobil hängen die Textblöcke unten und sind je nach Gerät verschieden hoch. Stern (hero), Kugel (offer) und
+   * Posteingang (inbox) kommen deshalb genau in die freie Lücke darüber, statt unter Kopfzeile oder Text zu rutschen.
+   */
+  const sceneEl = (id: string) => section.querySelector<HTMLElement>(`[data-scene="${id}"]`);
+  const textTop = (el: HTMLElement | null, h: number) => (el ? h - parseFloat(getComputedStyle(el).bottom) - el.offsetHeight : h / 2);
+  let starR = 0;
+  for (let i = 0; i < S * 3; i += 3) starR = Math.max(starR, Math.abs(starFrom[i]), Math.abs(starFrom[i + 1]));
+  const fitMobile = (h: number, aspect: number) => {
+    const zMul = Math.max(1, 0.9 / aspect);
+    const tan = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const head = document.querySelector('header')?.offsetHeight ?? 64;
+    // Motiv mit Weltradius R in die Lücke [top, bottom] (px) setzen: Radius höchstens maxR px; liefert Blickhöhe und Abstand
+    const fit = (top: number, bottom: number, R: number, maxR: number, cy: number) => {
+      const kPx = Math.min(maxR, Math.max(18, ((bottom - top) / 2) * 0.82)) / R;
+      return { y: cy - (h / 2 - (top + bottom) / 2) / kPx, d: h / (2 * kPx * tan) / zMul };
+    };
+    // Hero: Stage liegt im ersten Bild noch unter der Kopfzeile, die Lücke beginnt also oben an der Stage
+    const hero = fit(12, textTop(sceneEl('hero'), h) - 12, starR, 82, starC.y);
+    POSES.hero = { pos: [0, hero.y + 0.4, hero.d], look: [0, hero.y, 0] };
+    const offer = fit(head, textTop(sceneEl('offer'), h), 1.8, 62, starC.y); // Kugelradius 1,7 plus Atmen und Punktgröße
+    POSES.offer = { pos: [0, offer.y, offer.d], look: [0, offer.y, 0] };
+    // Posteingang: Abstand bleibt, nur die Höhe wandert in die Mitte der Lücke
+    const kIn = h / (2 * 6.5 * zMul * tan);
+    const yIn = hy - (h / 2 - (head + textTop(sceneEl('inbox'), h)) / 2) / kIn;
+    POSES.inbox = { look: [hx, yIn, hz], pos: [hx, yIn + 0.4, hz + 6.5] };
+    buildKeyframes();
+  };
   buildKeyframes();
 
-  // Knoten (weicher Punkt, Hubs mit Ring; Farbe zwischen Ink und Silber)
+  // Knoten: flache Punkte wie in einem Netzplan (NODE_LOOK in world.ts); Hover hebt Knoten und Nachbarn hervor
+  const nodeHi = new Float32Array(N); // 0 normal, 1 Nachbar, 2 unter der Maus
+  const nodePh = new Float32Array(N).map((_, i) => (i * 1.37) % 6.283);
   const nodeGeo = new THREE.BufferGeometry();
   nodeGeo.setAttribute('position', new THREE.BufferAttribute(nodePos, 3));
   nodeGeo.setAttribute('aSize', new THREE.BufferAttribute(nodeSize, 1));
   nodeGeo.setAttribute('aAlpha', new THREE.BufferAttribute(nodeAlpha, 1));
   nodeGeo.setAttribute('aTone', new THREE.BufferAttribute(graph.tone, 1));
   nodeGeo.setAttribute('aRing', new THREE.BufferAttribute(graph.ring, 1));
+  nodeGeo.setAttribute('aHi', new THREE.BufferAttribute(nodeHi, 1));
+  nodeGeo.setAttribute('aPh', new THREE.BufferAttribute(nodePh, 1));
   const nodeMat = new THREE.ShaderMaterial({
-    uniforms: { uPx, uFar, uInk: { value: INK }, uSilver: { value: new THREE.Color('#8A8884') } },
+    uniforms: { ...shared, uTime, uDim, uInk: { value: INK }, uSilver: { value: EDGE }, uAccent: { value: SIGNAL } },
     vertexShader: `
       attribute float aSize;
       attribute float aAlpha;
       attribute float aTone;
       attribute float aRing;
+      attribute float aHi;
+      attribute float aPh;
       uniform float uPx;
       uniform float uFar;
+      uniform float uFocus;
+      uniform float uDim;
       varying float vA;
       varying float vTone;
       varying float vRing;
+      varying float vBlur;
+      varying float vPh;
+      varying float vHi;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float z = -mv.z;
-        float s = aSize * uPx / z;
-        gl_PointSize = max(s, 1.5);
+        float blur = clamp(abs(z - uFocus) / uFocus * 1.3, 0.0, 1.0);
+        float s = aSize * (aRing > 0.5 ? 1.0 : 1.1) * uPx / z * (1.0 + 0.7 * step(1.5, aHi));
+        gl_PointSize = clamp(s, 2.0, 30.0); // nah vor der Kamera kein großer Ball, sondern ein Punkt
         gl_Position = projectionMatrix * mv;
-        // fern: blasser; sehr nah vor der Kamera: ausblenden statt großer Flecken
-        vA = aAlpha * min(1.0, s / 1.5) * mix(1.0, 0.25, smoothstep(uFar * 0.45, uFar, z)) * smoothstep(1.2, 4.5, z);
-        vTone = aTone;
+        // fern: blasser; sehr nah vor der Kamera: ausblenden statt großer Flecken; Hover: Unbeteiligte treten zurück
+        vA = aAlpha * min(1.0, s / 2.5) * mix(1.0, 0.25, smoothstep(uFar * 0.45, uFar, z)) * smoothstep(1.2, 4.5, z) * (1.0 - 0.4 * blur);
+        vA *= mix(1.0, aHi > 0.5 ? 1.25 : 0.22, uDim);
+        vTone = aHi > 0.5 ? 0.0 : aTone;
         vRing = aRing;
+        vBlur = blur;
+        vPh = aPh;
+        vHi = aHi;
       }`,
     fragmentShader: `
       uniform vec3 uInk;
       uniform vec3 uSilver;
+      uniform vec3 uAccent;
+      uniform float uTime;
       varying float vA;
       varying float vTone;
       varying float vRing;
+      varying float vBlur;
+      varying float vPh;
+      varying float vHi;
+      ${NODE_LOOK}
       void main() {
-        float d = length(gl_PointCoord - 0.5);
-        float core = 1.0 - smoothstep(mix(0.3, 0.16, vRing), mix(0.5, 0.2, vRing), d);
-        float ring = vRing * (1.0 - smoothstep(0.012, 0.035, abs(d - 0.42))) * 0.45;
-        float a = max(core, ring) * vA;
-        if (a < 0.01) discard;
-        gl_FragColor = vec4(mix(uInk, uSilver, vTone), a);
+        vec3 L = nodeLook(gl_PointCoord, vRing, vBlur, vPh, uTime);
+        float v = L.x * L.y + L.z;
+        if (v * vA < 0.004) discard;
+        vec3 col = vHi > 1.5 ? mix(uAccent, uInk, 0.25 * L.x * L.y) : mix(uInk, uSilver, vTone);
+        gl_FragColor = vec4(col * v, vA);
         #include <colorspace_fragment>
       }`,
     transparent: true,
     depthWrite: false,
+    blending: THREE.AdditiveBlending,
   });
   world.add(new THREE.Points(nodeGeo, nodeMat));
 
-  // Verbindungen (Reihenfolge nach Erscheinen, drawRange steuert Sichtbarkeit, jede Kante wächst von a nach b)
+  // Verbindungen (Reihenfolge nach Erscheinen, drawRange steuert Sichtbarkeit, jede Kante wächst von a nach b).
+  // Lichtimpulse wandern entlang u; Kanten am Knoten unter der Maus leuchten im Akzent.
   const E = graph.edgeReveal.length;
   const edgePos = new Float32Array(E * 6);
+  const edgeU = new Float32Array(E * 2).map((_, k) => k % 2);
+  const edgePh = new Float32Array(E * 2).map((_, k) => ((k >> 1) * 0.618) % 1);
+  const edgeHi = new Float32Array(E * 2);
   const edgeGeo = new THREE.BufferGeometry();
   edgeGeo.setAttribute('position', new THREE.BufferAttribute(edgePos, 3));
+  edgeGeo.setAttribute('aU', new THREE.BufferAttribute(edgeU, 1));
+  edgeGeo.setAttribute('aPh', new THREE.BufferAttribute(edgePh, 1));
+  edgeGeo.setAttribute('aHi', new THREE.BufferAttribute(edgeHi, 1));
   const edgeMat = new THREE.ShaderMaterial({
-    uniforms: { uFar, uColor: { value: EDGE.clone() }, uOpacity: { value: 0.5 } },
+    uniforms: { uFar, uTime, uDim, uColor: { value: EDGE.clone() }, uInk: { value: INK }, uAccent: { value: SIGNAL }, uOpacity: { value: 0.42 }, uFlow: { value: 1 } },
     vertexShader: `
+      attribute float aU;
+      attribute float aPh;
+      attribute float aHi;
       uniform float uFar;
       varying float vF;
+      varying float vU;
+      varying float vPh;
+      varying float vHi;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         float z = -mv.z;
         vF = mix(1.0, 0.2, smoothstep(uFar * 0.45, uFar, z)) * smoothstep(1.2, 4.5, z);
+        vU = aU;
+        vPh = aPh;
+        vHi = aHi;
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: `
       uniform vec3 uColor;
+      uniform vec3 uInk;
+      uniform vec3 uAccent;
       uniform float uOpacity;
+      uniform float uTime;
+      uniform float uDim;
+      uniform float uFlow;
       varying float vF;
+      varying float vU;
+      varying float vPh;
+      varying float vHi;
+      ${PULSE}
       void main() {
-        gl_FragColor = vec4(uColor, uOpacity * vF);
+        float pl = pulse(vU, vPh, uTime) * uFlow;
+        vec3 col = mix(uColor, uInk, pl);
+        float a = uOpacity * vF * (1.0 + 2.2 * pl);
+        col = mix(col, uAccent, vHi * uDim);
+        a *= mix(1.0, vHi > 0.5 ? 2.6 : 0.25, uDim);
+        gl_FragColor = vec4(col, a);
         #include <colorspace_fragment>
       }`,
     transparent: true,
     depthWrite: false,
+    blending: THREE.AdditiveBlending,
   });
   world.add(new THREE.LineSegments(edgeGeo, edgeMat));
 
@@ -482,7 +614,7 @@ export function mountJourney(section: HTMLElement | null) {
   world.add(new THREE.Points(peopleGeo, peopleMat), new THREE.Line(peopleGeo, peopleLineMat));
 
   // Äußere Welt (world.ts): mehrere tausend Knoten, komplett im Vertex-Shader
-  const outer = buildWorld(mobile ? 1200 : 4000, mulberry32(23), { uPx, uFar });
+  const outer = buildWorld(mobile ? 700 : 1800, mulberry32(23), shared);
   world.add(...outer.objects);
 
   // Overlay-Texte je Station: Einblenden am Ende des Übergangs davor, Ausblenden am Anfang des Übergangs danach
@@ -568,6 +700,7 @@ export function mountJourney(section: HTMLElement | null) {
     });
   };
 
+  const svcPanels = Array.from(section.querySelectorAll<HTMLElement>('[data-svc-panel]'));
   const svcRail = section.querySelector<HTMLElement>('[data-svc-rail]');
   const svcFill = section.querySelector<HTMLElement>('[data-svc-fill]');
   const svcSteps = Array.from(section.querySelectorAll<HTMLElement>('[data-svc-step]'));
@@ -580,27 +713,32 @@ export function mountJourney(section: HTMLElement | null) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    if (mobile) fitMobile(h, w / h);
     uPx.value = renderer.domElement.height / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
   };
 
   // Zeitpunkte (p) der einzelnen Abläufe, aus der Zeitachse abgeleitet
   const T = {
-    star: [at('hero', 0.35), at('to-graph', 0.45)],
-    hero: [at('hero', 0.15), at('to-graph', 0.25)],
-    dustIn: [at('to-graph', 0), at('to-graph', 0.2)],
+    star: [at('hero', 0.35), at('to-offer', 0.85)],
+    starOut: [at('to-graph', 0), at('to-graph', 0.5)],
+    hero: [at('hero', 0.15), at('to-offer', 0.4)],
+    dustIn: [at('to-offer', 0.25), at('to-offer', 0.9)],
     org: [at('to-graph', 0), at('graph', 0)],
     dustMerge: [at('to-graph', 0.05), at('graph', 0) - RV * 0.3],
     dustOut: [at('to-graph', 0.3), at('graph', 0)],
     flowIn: [at('to-graph', 0.6), at('graph', 0)],
-    calm: [at('to-services', 0), at('to-services', 0.6)],
-    lowerVeil: [at('to-services', 0.5), at('services-ki', 0.15)],
-    // ab Arbeitsweise: Graph tritt hinter Karten und Texte zurück
-    quiet: [at('services-bi', 0.8), at('process', 0.2)],
+    calm: [at('to-svc-mail', 0), at('to-svc-mail', 0.6)],
+    lowerVeil: [at('to-lower', 0.5), at('details', 0.1)],
+    // ab den Detail-Karten: Graph tritt hinter Karten und Texte zurück
+    quiet: [at('details', 0.5), at('process', 0.2)],
     // Posteingang im Fokus: an, solange die Kamera davor steht
     focusIn: [at('to-inbox', 0.4), at('inbox', 0)],
-    focusOut: [at('to-services', 0), at('to-services', 0.3)],
+    focusOut: [at('to-svc-mail', 0), at('to-svc-mail', 0.3)],
     labelsIn: [at('to-graph', 0.85), at('graph', 0)],
-    labelsOut: [at('to-services', 0), at('to-services', 0.25)],
+    labelsOut: [at('to-svc-mail', 0), at('to-svc-mail', 0.25)],
+    // Hover über dem Graphen: solange er steht
+    hoverIn: [at('to-graph', 0.8), at('graph', 0)],
+    hoverOut: [at('to-svc-mail', 0), at('to-svc-mail', 0.2)],
     // Vincent & Jesse: Knoten erscheinen, Fotos wachsen, wenn die Kamera ankommt (steht ab about 0.3), dann Flug in die Karten
     peopleIn: [at('process', 0.6), at('about', 0)],
     peopleGrow: [at('about', 0.1), at('about', 0.3)],
@@ -611,8 +749,27 @@ export function mountJourney(section: HTMLElement | null) {
 
   // Knotenpositionen: ordnen sich von verstreut zu Clustern
   nodeSize.set(graph.size);
+  // Ausweichen vor der Maus wie im Shader (REPEL in world.ts), hier auf der CPU, damit die Kanten mitgehen; schwächer, damit Knoten greifbar bleiben
+  const ro = shared.uRayO.value;
+  const rd = shared.uRayD.value;
+  const repel = (j: number, k: number) => {
+    const vx = nodePos[j] - ro.x;
+    const vy = nodePos[j + 1] - ro.y;
+    const vz = nodePos[j + 2] - ro.z;
+    const t = Math.max(0, vx * rd.x + vy * rd.y + vz * rd.z);
+    const ox = vx - rd.x * t;
+    const oy = vy - rd.y * t;
+    const oz = vz - rd.z * t;
+    const d = Math.hypot(ox, oy, oz) || 1e-4;
+    const R = t * 0.075 + 0.2;
+    const f = (k * R * 0.8 * Math.exp(-(d * d) / (R * R))) / d;
+    nodePos[j] += ox * f;
+    nodePos[j + 1] += oy * f;
+    nodePos[j + 2] += oz * f;
+  };
   const syncNodes = (p: number, t: number) => {
     const org = tw('org', p);
+    const push = shared.uPush.value * 0.35;
     for (let i = 0; i < N; i++) {
       const j = i * 3;
       const drift = Math.sin(t * 0.6 + i) * 0.06;
@@ -620,6 +777,7 @@ export function mountJourney(section: HTMLElement | null) {
       nodePos[j + 1] = lerp(graph.scatter[j + 1], graph.final[j + 1], org) + drift * 0.7;
       nodePos[j + 2] = lerp(graph.scatter[j + 2], graph.final[j + 2], org) + drift * 0.5;
       nodeAlpha[i] = smooth(graph.reveal[i], graph.reveal[i] + RV, p);
+      if (push > 0.001 && nodeHi[i] < 1.5) repel(j, push);
     }
     nodeSize[0] = graph.size[0] * (1 + 0.8 * focus(p));
     nodeGeo.attributes.aSize.needsUpdate = true;
@@ -680,11 +838,13 @@ export function mountJourney(section: HTMLElement | null) {
   const pos: Vec3 = [0, 0, 0];
   const syncCamera = (p: number) => {
     const aspect = camera.aspect || 1;
-    const zMul = Math.max(1, 0.9 / aspect);
+    // Desktop: an Leistung 01 so weit zurück, dass Eingang bis Ablage auch auf schmaleren Bildschirmen ganz drauf sind
+    const svcFit = smooth(at('to-svc-mail', 0.3), at('svc-mail', 0), p) * (1 - smooth(at('svc-mail', 1), at('to-svc-forecast', 0.6), p));
+    const zMul = mobile ? Math.max(1, 0.9 / aspect) : lerp(1, Math.max(1, 1.72 / aspect), svcFit);
     keyframe(p, 'look', look);
     keyframe(p, 'pos', pos);
     // Dolly-Zoom im ersten Übergang (Brennweite gegen Kamerafahrt), umgekehrt beim großen Herauszoom
-    const f = FOV + 16 * bump('to-graph', p) + 12 * bump('to-inbox', p) - 16 * bump('to-services', p);
+    const f = FOV + 16 * bump('to-graph', p) + 12 * bump('to-inbox', p) - 16 * bump('to-svc-mail', p);
     if (f !== fov) {
       fov = f;
       camera.fov = f;
@@ -698,11 +858,7 @@ export function mountJourney(section: HTMLElement | null) {
       look[2] + (pos[2] - look[2]) * k,
     );
     camera.lookAt(look[0], look[1], look[2]);
-    // Rollen um die Blickachse zwischen den Leistungen
-    const roll =
-      0.22 * win(at('services-ki', 0.7), at('services-ml', 0.3), p) -
-      0.22 * win(at('services-ml', 0.7), at('services-bi', 0.3), p);
-    if (roll) camera.rotateZ(roll);
+    shared.uFocus.value = Math.hypot(camera.position.x - look[0], camera.position.y - look[1], camera.position.z - look[2]);
     uFar.value = camera.position.distanceTo(world.position) + 10;
   };
 
@@ -735,8 +891,8 @@ export function mountJourney(section: HTMLElement | null) {
     if (sub) css(sub, 'transform', `translateX(${-hu * 90}px)`);
     // Stufen-Balken: füllt sich von Leistung 01 bis 03 (Mitte der Stationen = Text in Bildmitte)
     if (svcRail && svcFill) {
-      const f = clamp((p - at('services-ki', 0.5)) / (at('services-bi', 0.5) - at('services-ki', 0.5)));
-      css(svcRail, 'opacity', String(smooth(at('to-services', 0.8), at('services-ki', 0.2), p) * (1 - smooth(at('services-bi', 0.8), at('process', 0.2), p))));
+      const f = clamp((p - at('svc-mail', 0.4)) / (at('svc-dash', 0.4) - at('svc-mail', 0.4)));
+      css(svcRail, 'opacity', String(smooth(at('to-svc-mail', 0.8), at('svc-mail', 0.1), p) * (1 - smooth(at('svc-dash', 0.9), at('to-lower', 0.5), p))));
       css(svcFill, 'transform', `scaleY(${f})`);
       svcSteps.forEach((el, k) => el.classList.toggle('is-on', f >= k / 2 - 0.001));
     }
@@ -745,16 +901,100 @@ export function mountJourney(section: HTMLElement | null) {
 
   };
 
-  const update = (p: number, t: number) => {
+  // Hover wie in Obsidian: nächster Knoten am Mauszeiger leuchtet im Akzent, Nachbarn und Kanten heben sich ab, der Rest tritt zurück
+  const nbrs: number[][] = Array.from({ length: N }, () => []);
+  for (const [a, b] of graph.pairs) {
+    nbrs[a].push(b);
+    nbrs[b].push(a);
+  }
+  const tip = section.querySelector<HTMLElement>('[data-node-tip]');
+  let hovered = -1;
+  const hv = new THREE.Vector3();
+  const setHover = (i: number) => {
+    if (i === hovered) return;
+    hovered = i;
+    nodeHi.fill(0);
+    edgeHi.fill(0);
+    if (i >= 0) {
+      nodeHi[i] = 2;
+      for (const j of nbrs[i]) nodeHi[j] = 1;
+      for (let e = 0; e < E; e++) if (graph.edges[e * 2] === i || graph.edges[e * 2 + 1] === i) edgeHi[e * 2] = edgeHi[e * 2 + 1] = 1;
+      if (tip) tip.textContent = `${CLUSTER_KIND[graph.cluster[i]]} · ${nbrs[i].length} Verbindungen`;
+    }
+    nodeGeo.attributes.aHi.needsUpdate = true;
+    edgeGeo.attributes.aHi.needsUpdate = true;
+  };
+  const syncHover = (p: number, dt: number) => {
+    const on = tw('hoverIn', p) * (1 - tw('hoverOut', p)) > 0.5 && pointer.free;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    let best = -1;
+    let bd = 34 * 34;
+    if (on) {
+      const mx = (pointer.tx * 0.5 + 0.5) * w;
+      const my = (pointer.ty * 0.5 + 0.5) * h;
+      for (let i = 0; i < N; i++) {
+        if (nodeAlpha[i] < 0.5) continue;
+        hv.fromArray(nodePos, i * 3).applyMatrix4(world.matrixWorld).project(camera);
+        if (hv.z > 1) continue;
+        const dx = (hv.x * 0.5 + 0.5) * w - mx;
+        const dy = (-hv.y * 0.5 + 0.5) * h - my;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bd) {
+          bd = d2;
+          best = i;
+        }
+      }
+    }
+    if (best >= 0) setHover(best);
+    uDim.value += ((best >= 0 ? 1 : 0) - uDim.value) * (1 - Math.exp(-9 * dt));
+    if (best < 0 && uDim.value < 0.01) setHover(-1);
+    if (tip) {
+      if (hovered >= 0) {
+        hv.fromArray(nodePos, hovered * 3).applyMatrix4(world.matrixWorld).project(camera);
+        css(tip, 'transform', `translate(${((hv.x * 0.5 + 0.5) * w + 18).toFixed(1)}px, ${((-hv.y * 0.5 + 0.5) * h - 14).toFixed(1)}px)`);
+      }
+      css(tip, 'opacity', uDim.value > 0.02 ? uDim.value.toFixed(3) : '0');
+    }
+  };
+
+  // Mausstrahl im lokalen Raum der Welt-Gruppe (für REPEL); Stärke folgt, ob die Maus über der Bühne ist
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const inv = new THREE.Matrix4();
+  const syncRay = (dt: number) => {
+    ndc.set(pointer.x, -pointer.y);
+    ray.setFromCamera(ndc, camera);
+    inv.copy(world.matrixWorld).invert();
+    shared.uRayO.value.copy(ray.ray.origin).applyMatrix4(inv);
+    shared.uRayD.value.copy(ray.ray.direction).transformDirection(inv);
+    shared.uPush.value += ((pointer.in ? 1 : 0) - shared.uPush.value) * (1 - Math.exp(-4 * dt));
+  };
+
+  const update = (p: number, t: number, dt = 0) => {
     syncCamera(p);
+    world.updateMatrixWorld();
+    syncRay(dt);
+    uTime.value = t;
+    // Leistungen: Ablauf im ersten Teil der Station (bis 0,75), Sichtbarkeit über die Übergänge davor und danach
+    const prog = SVC.map((id) => clamp(local(id, p) / 0.75));
+    const vis = SVC_NEIGHBORS.map(([prev, next]) => smooth(at(prev, 0.25), at(prev, 0.85), p) * (1 - smooth(at(next, 0.15), at(next, 0.75), p)));
+    svc.update(prog, vis, t);
+    // HTML-Grafiken zu 02 und 03 (Journey.astro): Ablauf über --p im CSS, Sichtbarkeit wie die Texte (data-scene)
+    for (const el of svcPanels) {
+      const v = prog[Number(el.dataset.svcPanel)].toFixed(3);
+      if (el.dataset.p !== v) el.style.setProperty('--p', (el.dataset.p = v));
+    }
+    outer.uniforms.uFade.value = 1 - 0.85 * Math.max(...vis);
     // unterer Teil: Welt steht still, die Kamera trägt die Bewegung (Drehung um den Ursprung würde ferne Motive verschieben)
     const still = 1 - tw('calm', p);
     world.rotation.y = pointer.x * 0.12 * still;
     world.rotation.x = pointer.y * 0.06 * still;
     starU.uT.value = tw('star', p);
+    starU.uOut.value = tw('starOut', p);
     starU.uTime.value = t;
-    starGroup.rotation.y = 0.8 * tw('star', p) + Math.sin(t * 0.3) * 0.08;
-    starGroup.visible = starU.uT.value < 0.999;
+    starGroup.rotation.y = Math.sin(t * 0.3) * 0.08 * (1 - starU.uT.value);
+    starGroup.visible = starU.uOut.value < 0.999;
     syncNodes(p, t);
     const revealed = syncEdges(p);
     syncDust(p, t);
@@ -767,12 +1007,13 @@ export function mountJourney(section: HTMLElement | null) {
     // nach dem Rendern: Matrizen von Welt und Kamera sind aktuell
     syncLabels(p);
     syncPeople(p);
+    syncHover(p, dt);
   };
 
   // Zustand: Scroll-Ziel, geglätteter Wert, Mauszeiger
   let pTarget = 0;
   let pCur = 0;
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0, in: false, free: false };
   let raf = 0;
   let running = false;
   const startT = performance.now();
@@ -818,7 +1059,7 @@ export function mountJourney(section: HTMLElement | null) {
     const k = 1 - Math.exp(-3.7 * dt);
     pointer.x += (pointer.tx - pointer.x) * k;
     pointer.y += (pointer.ty - pointer.y) * k;
-    update(pCur, (now - startT) / 1000);
+    update(pCur, (now - startT) / 1000, dt);
   };
 
   const start = () => {
@@ -850,7 +1091,7 @@ export function mountJourney(section: HTMLElement | null) {
     // Keine Bewegung: ein Standbild der Welt, Texte statisch darunter
     section.classList.add('journey-static');
     resize();
-    pTarget = pCur = at('services-ki', 0.5);
+    pTarget = pCur = at('svc-mail', 0.8);
     update(pCur, 0);
     window.addEventListener('resize', onResize, { passive: true });
     return;
@@ -869,6 +1110,12 @@ export function mountJourney(section: HTMLElement | null) {
     section.addEventListener('pointermove', (e) => {
       pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.ty = (e.clientY / window.innerHeight) * 2 - 1;
+      pointer.in = true;
+      // frei = Maus über dem Netz, nicht über Text oder Karten
+      pointer.free = !(e.target instanceof Element && e.target.closest('[data-scene], .journey-lower'));
+    });
+    section.addEventListener('pointerleave', () => {
+      pointer.in = pointer.free = false;
     });
   }
 
@@ -880,6 +1127,18 @@ export function mountJourney(section: HTMLElement | null) {
     { rootMargin: '100px 0px' },
   );
   io.observe(section);
+
+  // Haltepunkte fürs Mausrad (brake.ts): gepinnte Stationen an STOP_AT, Blöcke im unteren Teil an ihrer Oberkante unter dem Header
+  mountBrake(() => {
+    const base = window.scrollY + section.getBoundingClientRect().top;
+    const ys: number[] = [];
+    for (const s of segs) {
+      const id = TIMELINE[s.i].id;
+      if (s.flow) ys.push(base + s.top - 80);
+      else if (STOP_AT[id] !== undefined) ys.push(base + s.top + STOP_AT[id] * s.h);
+    }
+    return ys.sort((a, b) => a - b);
+  });
 
   measure();
   measureLabels();

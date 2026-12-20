@@ -14,21 +14,32 @@ export interface Segment {
 }
 
 export const TIMELINE: Segment[] = [
-  { id: 'hero', kind: 'station', vh: [30, 20] }, // erstes Bild, bewusst kurz (Plan 05)
-  // Kurzer Auftakt, der erklärt: Graph mit Alltags-Beschriftungen, dann Zoom in den Posteingang
-  { id: 'to-graph', kind: 'move', vh: [45, 30] }, // Stern löst sich auf, Graph entsteht
-  { id: 'graph', kind: 'station', vh: [30, 20] }, // fertiger Graph, Knoten tragen Posteingang, Telefon, Bewertungen …
-  { id: 'to-inbox', kind: 'move', vh: [30, 20] }, // Kamera fährt auf den Knoten „Posteingang“
-  { id: 'inbox', kind: 'station', vh: [35, 25] }, // eine Anfrage läuft Schritt für Schritt durch
-  { id: 'to-services', kind: 'move', vh: [30, 20] }, // Herauszoom in die Welt, Leistungen schieben sich darüber
+  { id: 'hero', kind: 'station', vh: [25, 20] }, // erstes Bild, bewusst kurz (Plan 05)
+  { id: 'to-offer', kind: 'move', vh: [25, 20] }, // Stern zerfällt in lose Anfragen
+  { id: 'offer', kind: 'station', vh: [40, 30] }, // „Kurz gesagt“: was wir verkaufen, in einem Satz
+  { id: 'to-graph', kind: 'move', vh: [30, 25] }, // lose Anfragen ordnen sich zum Graphen
+  { id: 'graph', kind: 'station', vh: [35, 25] }, // fertiger Graph mit Alltags-Beschriftungen, Hover erkundet ihn
+  { id: 'to-inbox', kind: 'move', vh: [20, 15] }, // Kamera fährt auf den Knoten „Posteingang“
+  { id: 'inbox', kind: 'station', vh: [40, 30] }, // eine Anfrage läuft Schritt für Schritt durch
+  { id: 'to-svc-mail', kind: 'move', vh: [25, 20] }, // Herauszoom in die Welt, erste 3D-Leistung
+  // Leistungen: 01 als 3D-Szene (services3d.ts), 02 und 03 als HTML-Grafik (Journey.astro); Ablauf im ersten Teil der Station, danach Haltepunkt
+  { id: 'svc-mail', kind: 'station', vh: [55, 40] },
+  { id: 'to-svc-forecast', kind: 'move', vh: [20, 15] },
+  { id: 'svc-forecast', kind: 'station', vh: [50, 35] },
+  { id: 'to-svc-dash', kind: 'move', vh: [20, 15] },
+  { id: 'svc-dash', kind: 'station', vh: [50, 35] },
+  { id: 'to-lower', kind: 'move', vh: [25, 20] }, // Szenen treten zurück, der untere Teil schiebt sich darüber
   // Unterer Teil: Inhalt scrollt nativ über der weiterlaufenden Bühne
-  { id: 'services-ki', kind: 'station', vh: [50, 40], flow: true },
-  { id: 'services-ml', kind: 'station', vh: [50, 40], flow: true },
-  { id: 'services-bi', kind: 'station', vh: [50, 40], flow: true },
+  { id: 'details', kind: 'station', vh: [80, 60], flow: true }, // Leistungen im Detail (Karten, Demos)
   { id: 'process', kind: 'station', vh: [80, 60], flow: true },
   { id: 'about', kind: 'station', vh: [60, 50], flow: true },
   { id: 'contact', kind: 'station', vh: [60, 50], flow: true },
 ];
+
+// Haltepunkt je gepinnter Station (Anteil 0..1 der Station): dort bremst das Mausrad (brake.ts). 3D-Szenen halten nach ihrem Ablauf.
+export const STOP_AT: Record<string, number> = {
+  offer: 0.55, graph: 0.5, inbox: 0.85, 'svc-mail': 0.78, 'svc-forecast': 0.78, 'svc-dash': 0.78,
+};
 
 // Mindesthöhe eines Blocks im unteren Teil (Desktop/Mobil) als CSS-Variablen für .journey-block
 export const segStyle = (id: string) => {

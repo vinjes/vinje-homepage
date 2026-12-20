@@ -18,7 +18,44 @@ const DRIFT = `
   }`;
 const FAR = `float farFade(float z, float far) { return mix(1.0, 0.18, smoothstep(far * 0.45, far, z)); }`;
 
-export function buildWorld(count: number, rand: () => number, shared: { uPx: U; uFar: U }) {
+/*
+ * Gemeinsame Shader-Bausteine für alle Knoten und Kanten (auch innerer Graph in journey.ts).
+ * REPEL: Knoten weichen dem Mausstrahl aus (Strahl im lokalen Raum der Welt-Gruppe, Radius wächst mit der Tiefe).
+ * NODE_LOOK: flacher, scharfer Punkt wie in einem Netzplan (kein Leuchten, keine Umlaufbahn); kind 2 ist ein offener Kreis.
+ *   blur macht nur die Kante etwas weicher. Rückgabe: (Helligkeit, Deckung, Zusatzlicht = 0).
+ */
+export const REPEL = `
+  uniform vec3 uRayO;
+  uniform vec3 uRayD;
+  uniform float uPush;
+  vec3 repel(vec3 p) {
+    vec3 v = p - uRayO;
+    float t = max(dot(v, uRayD), 0.0);
+    vec3 off = v - uRayD * t;
+    float d = length(off);
+    float R = t * 0.075 + 0.2;
+    return p + off / max(d, 1e-4) * uPush * R * 0.8 * exp(-d * d / (R * R));
+  }`;
+export const NODE_LOOK = `
+  vec3 nodeLook(vec2 pc, float kind, float blur, float ph, float t) {
+    float d = length(pc - 0.5) * 2.0;
+    float aa = mix(0.08, 0.25, blur);
+    if (kind > 1.5) return vec3(0.8, 1.0 - smoothstep(0.06, 0.06 + aa, abs(d - 0.7)), 0.0);
+    return vec3(kind > 0.5 ? 1.0 : 0.85, 1.0 - smoothstep(0.9 - aa, 0.9, d), 0.0);
+  }`;
+// Kanten: wandernder Lichtimpuls entlang u (0 am Start, 1 am Ende)
+export const PULSE = `float pulse(float u, float ph, float t) { return exp(-pow((fract(t * 0.22 + ph) * 1.4 - 0.2 - u) / 0.07, 2.0)); }`;
+
+export interface Shared {
+  uPx: U;
+  uFar: U;
+  uFocus: U; // Abstand Kamera → Blickziel: dort ist das Bild scharf
+  uPush: U; // Stärke des Ausweichens vor der Maus (0 = aus)
+  uRayO: { value: THREE.Vector3 };
+  uRayD: { value: THREE.Vector3 };
+}
+
+export function buildWorld(count: number, rand: () => number, shared: Shared) {
   const bell = () => rand() + rand() + rand() - 1.5;
   const dir = () => {
     const u = rand() * 2 - 1;
@@ -40,15 +77,15 @@ export function buildWorld(count: number, rand: () => number, shared: { uPx: U; 
   );
 
   // Erscheinen: von innen nach außen, während die Kamera aus dem inneren Graphen herausfährt
-  const r0 = at('to-services', 0.1);
-  const r1 = at('to-services', 0.8);
+  const r0 = at('to-svc-mail', 0.1);
+  const r1 = at('to-svc-mail', 0.8);
   const revealAt = (v: THREE.Vector3) => r0 + (r1 - r0) * Math.min(1, Math.max(0, (v.length() - 10) / 50));
 
   const pos = new Float32Array(count * 3);
   const start = new Float32Array(count * 3);
   const reveal = new Float32Array(count);
   const size = new Float32Array(count);
-  const shape = new Float32Array(count); // 0 Punkt, 1 Hub mit Ring, 2 Kreis
+  const shape = new Float32Array(count); // 0 Punkt, 1 Hub
   const tone = new Float32Array(count);
   const phase = new Float32Array(count);
   const hubOf = new Int32Array(count);
@@ -67,8 +104,8 @@ export function buildWorld(count: number, rand: () => number, shared: { uPx: U; 
     // Start: dicht an der Gruppenmitte, auf halbem Weg zum Ursprung; die Welt entfaltet sich nach außen
     g.clone().multiplyScalar(0.55).add(p.clone().sub(g).multiplyScalar(0.12)).toArray(start, i * 3);
     reveal[i] = revealAt(p) + (isHub ? 0 : 0.004 + rand() * 0.01);
-    shape[i] = isHub ? 1 : rand() < 0.12 ? 2 : 0;
-    size[i] = isHub ? 1.1 : shape[i] === 2 ? 0.38 : 0.13 + rand() ** 3 * 0.32;
+    shape[i] = isHub ? 1 : 0;
+    size[i] = isHub ? 0.45 : 0.12 + rand() ** 3 * 0.2;
     tone[i] = isHub ? 0 : 0.2 + rand() * 0.7;
     phase[i] = rand() * 100;
   }
@@ -87,7 +124,9 @@ export function buildWorld(count: number, rand: () => number, shared: { uPx: U; 
   const eFrom = new Float32Array(E * 6);
   const eReveal = new Float32Array(E * 2);
   const ePhase = new Float32Array(E * 2);
+  const eU = new Float32Array(E * 2);
   edges.forEach(([a, b], e) => {
+    eU[e * 2 + 1] = 1;
     const rv = Math.max(reveal[a], reveal[b]);
     for (let c = 0; c < 3; c++) {
       ePos[e * 6 + c] = pos[a * 3 + c];
@@ -105,8 +144,7 @@ export function buildWorld(count: number, rand: () => number, shared: { uPx: U; 
     uTime: { value: 0 },
     uFade: { value: 1 }, // gemeinsame Deckkraft
     uFlow: { value: 1 }, // Datenströme; im Kontakt beruhigt sich das Netz
-    uPx: shared.uPx,
-    uFar: shared.uFar,
+    ...shared,
     uInk: { value: new THREE.Color('#F7F6F2') },
     uSilver: { value: new THREE.Color('#8A8884') },
   };
@@ -136,42 +174,51 @@ export function buildWorld(count: number, rand: () => number, shared: { uPx: U; 
         uniform float uPx;
         uniform float uFar;
         uniform float uFade;
+        uniform float uFocus;
         varying float vA;
         varying float vTone;
         varying float vShape;
+        varying float vBlur;
+        varying float vPh;
         ${DRIFT}
         ${FAR}
+        ${REPEL}
         void main() {
           float r = smoothstep(aReveal, aReveal + 0.03, uP);
-          vec3 p = mix(aStart, position, r) + drift(aPhase, uTime);
+          vec3 p = repel(mix(aStart, position, r) + drift(aPhase, uTime));
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
           float z = -mv.z;
-          float s = aSize * uPx / z;
-          gl_PointSize = max(s, 2.0);
+          float blur = clamp(abs(z - uFocus) / uFocus * 1.3, 0.0, 1.0);
+          float k = aShape > 0.5 && aShape < 1.5 ? 1.0 : 1.1;
+          float s = aSize * k * uPx / z;
+          gl_PointSize = clamp(s, 2.0, 30.0);
           gl_Position = projectionMatrix * mv;
-          vA = r * uFade * min(1.0, s / 2.0) * farFade(z, uFar) * smoothstep(1.2, 4.5, z);
+          vA = r * uFade * min(1.0, s / 3.0) * farFade(z, uFar) * smoothstep(1.2, 4.5, z) * (1.0 - 0.4 * blur);
           vTone = aTone;
           vShape = aShape;
+          vBlur = blur;
+          vPh = aPhase;
         }`,
       fragmentShader: `
         uniform vec3 uInk;
         uniform vec3 uSilver;
+        uniform float uTime;
         varying float vA;
         varying float vTone;
         varying float vShape;
+        varying float vBlur;
+        varying float vPh;
+        ${NODE_LOOK}
         void main() {
-          float d = length(gl_PointCoord - 0.5);
-          float a;
-          if (vShape < 0.5) a = 1.0 - smoothstep(0.3, 0.5, d);
-          else if (vShape < 1.5) a = max(1.0 - smoothstep(0.13, 0.19, d), (1.0 - smoothstep(0.015, 0.04, abs(d - 0.42))) * 0.5);
-          else a = (1.0 - smoothstep(0.03, 0.08, abs(d - 0.34))) * 0.8;
-          a *= vA;
-          if (a < 0.01) discard;
-          gl_FragColor = vec4(mix(uInk, uSilver, vTone), a);
+          vec3 L = nodeLook(gl_PointCoord, vShape, vBlur, vPh, uTime);
+          float v = L.x * L.y + L.z;
+          if (v * vA < 0.004) discard;
+          gl_FragColor = vec4(mix(uInk, uSilver, vTone) * v, vA);
           #include <colorspace_fragment>
         }`,
       transparent: true,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
     }),
   );
 
@@ -181,6 +228,7 @@ export function buildWorld(count: number, rand: () => number, shared: { uPx: U; 
   edgeGeo.setAttribute('aFrom', new THREE.BufferAttribute(eFrom, 3));
   edgeGeo.setAttribute('aReveal', new THREE.BufferAttribute(eReveal, 1));
   edgeGeo.setAttribute('aPhase', new THREE.BufferAttribute(ePhase, 1));
+  edgeGeo.setAttribute('aU', new THREE.BufferAttribute(eU, 1));
   const lines = new THREE.LineSegments(
     edgeGeo,
     new THREE.ShaderMaterial({
@@ -189,28 +237,42 @@ export function buildWorld(count: number, rand: () => number, shared: { uPx: U; 
         attribute vec3 aFrom;
         attribute float aReveal;
         attribute float aPhase;
+        attribute float aU;
         uniform float uP;
         uniform float uTime;
         uniform float uFar;
         uniform float uFade;
         varying float vA;
+        varying float vU;
+        varying float vPh;
         ${DRIFT}
         ${FAR}
+        ${REPEL}
         void main() {
           float g = smoothstep(aReveal + 0.015, aReveal + 0.045, uP);
-          vec4 mv = modelViewMatrix * vec4(mix(aFrom, position, g) + drift(aPhase, uTime), 1.0);
-          vA = 0.38 * uFade * step(0.001, g) * farFade(-mv.z, uFar);
+          vec4 mv = modelViewMatrix * vec4(repel(mix(aFrom, position, g) + drift(aPhase, uTime)), 1.0);
+          vA = 0.3 * uFade * step(0.001, g) * farFade(-mv.z, uFar);
+          vU = aU;
+          vPh = fract(aPhase * 0.137);
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
         uniform vec3 uSilver;
+        uniform vec3 uInk;
+        uniform float uTime;
+        uniform float uFlow;
         varying float vA;
+        varying float vU;
+        varying float vPh;
+        ${PULSE}
         void main() {
-          gl_FragColor = vec4(uSilver, vA);
+          float pl = pulse(vU, vPh, uTime) * uFlow;
+          gl_FragColor = vec4(mix(uSilver, uInk, pl), vA * (1.0 + 2.5 * pl));
           #include <colorspace_fragment>
         }`,
       transparent: true,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
     }),
   );
 
@@ -254,9 +316,10 @@ export function buildWorld(count: number, rand: () => number, shared: { uPx: U; 
         uniform float uFlow;
         varying float vA;
         ${FAR}
+        ${REPEL}
         void main() {
           float u = fract(aOff + uTime * aSpd);
-          vec4 mv = modelViewMatrix * vec4(mix(position, aTo, u), 1.0);
+          vec4 mv = modelViewMatrix * vec4(repel(mix(position, aTo, u)), 1.0);
           float z = -mv.z;
           float s = 0.16 * uPx / z;
           gl_PointSize = max(s, 1.5);

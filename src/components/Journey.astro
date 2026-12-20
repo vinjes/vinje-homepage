@@ -1,5 +1,45 @@
 ---
-import { TIMELINE } from '../scroll/timeline';
+import { STOP_AT, TIMELINE } from '../scroll/timeline';
+
+// Station offer: was wir verkaufen, so einfach wie möglich (Symbole: Umschlag, Hörer, Stern)
+const OFFER = [
+    ['E-Mails', 'Er beantwortet Fragen wie „Wo bleibt meine Bestellung?“', 'M3 6.5A1.5 1.5 0 0 1 4.5 5h15A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11Zm.5.5 8.5 6 8.5-6'],
+    ['Anrufe', 'Er nimmt ab, wenn bei Ihnen gerade keiner kann.', 'M6.6 3.5h2.6l1.3 4.2-1.9 1.3a11 11 0 0 0 6.4 6.4l1.3-1.9 4.2 1.3v2.6a2 2 0 0 1-2 2A16.5 16.5 0 0 1 4.6 5.5a2 2 0 0 1 2-2Z'],
+    ['Google-Bewertungen', 'Er schreibt zu jeder Bewertung eine passende Antwort.', 'm12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5Z'],
+];
+
+// Stationen der Leistungen (3D-Szenen in services3d.ts): kurzer Text links, Bild rechts
+const SERVICES = [
+    ['svc-mail', '01 · Anfragen beantworten', 'Anfragen rein, fertige Antworten raus.', 'E-Mails, Anrufe und Bewertungen landen beim Assistenten. Er findet die passenden Daten und legt Ihnen Antworten hin. Sie schicken sie ab.'],
+    ['svc-forecast', '02 · Vorausplanen', 'Aus Ihren Zahlen wird eine Vorhersage.', 'Eine KI lernt aus Ihren letzten Jahren: wie viel Sie nächsten Monat verkaufen und was Sie nachbestellen sollten.'],
+    ['svc-dash', '03 · Alles auf einen Blick', 'Alles auf einer Seite.', 'Was die Assistenten erledigt haben, was die Vorhersage sagt und Ihre wichtigsten Zahlen. Eine Übersicht statt fünf Programme.'],
+];
+
+// Grafik zu 02 (Vorausplanen): 12 Monate Vergangenheit, 4 Monate Vorhersage mit Spanne. Beispieldaten (Werte × 1.000 Stück).
+// Ablauf über --p (0..1, journey.ts): jeder Teil erscheint ab seinem --t0.
+const FC_PAST = [0.9, 0.8, 1.0, 1.3, 1.8, 2.3, 2.7, 2.6, 2.0, 1.4, 1.0, 1.2];
+const FC_NEXT = [1.0, 0.9, 1.15, 1.5];
+const FC_UNC = [0, 0.15, 0.28, 0.4, 0.52]; // ab dem letzten echten Wert
+const FC_MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez', 'Jan', 'Feb', 'Mär', 'Apr'];
+const FC_BW = 22;
+const fcX = (k: number) => 27 + k * 34 + (k >= 12 ? 14 : 0);
+const fcY = (v: number) => 236 - v * 75;
+const FC_BARS = [...FC_PAST, ...FC_NEXT].map((v, k) => ({
+    k, x: fcX(k), y: fcY(v), h: v * 75, next: k >= 12, month: FC_MONTHS[k],
+    t0: k < 12 ? 0.04 + k * 0.025 : 0.5 + (k - 12) * 0.05,
+}));
+const fcTop = (k: number) => `${fcX(k) + FC_BW / 2},${fcY([...FC_PAST, ...FC_NEXT][k])}`;
+const FC_LINE_PAST = FC_PAST.map((_, k) => fcTop(k)).join(' ');
+const FC_LINE_NEXT = [11, 12, 13, 14, 15].map(fcTop).join(' ');
+const fcBand = (sign: number) => [11, 12, 13, 14, 15].map((k, i) => `${fcX(k) + FC_BW / 2},${fcY([...FC_PAST, ...FC_NEXT][k] + sign * FC_UNC[i])}`);
+const FC_BAND = [...fcBand(1), ...fcBand(-1).reverse()].join(' ');
+const FC_TODAY = (fcX(11) + FC_BW + fcX(12)) / 2;
+
+// Grafik zu 03 (Alles auf einen Blick): Kacheln fliegen von verstreut ins Raster [dx px, dy px, Drehung °]. Beispieldaten.
+const DASH_FROM = [[-70, -50, -6], [0, -70, 4], [70, -40, 6], [-70, 50, 4], [10, 70, -5], [70, 45, -4]];
+const dashStyle = (k: number) => `--t0: ${0.04 + k * 0.06}; --dx: ${DASH_FROM[k][0]}px; --dy: ${DASH_FROM[k][1]}px; --r: ${DASH_FROM[k][2]}deg;`;
+const DASH_FC = [0.55, 0.5, 0.6, 0.7, 0.85, 1.0, 0.9, 0.75, 0.6, 0.66];
+const DASH_SALES = [0.3, 0.35, 0.32, 0.45, 0.5, 0.48, 0.6, 0.66, 0.62, 0.75, 0.82, 0.9].map((v, i) => `${(i * 100) / 11},${(40 - v * 36).toFixed(1)}`).join(' ');
 
 // Beschriftungen der ersten Hubs im inneren Graphen (Knoten 0 … n-1); Knoten 0 ist das Ziel des Posteingang-Zooms
 const NODE_LABELS = ['Posteingang', 'Telefon', 'Google-Bewertungen', 'Kalender', 'Lager'];
@@ -22,10 +62,29 @@ const INBOX_STEPS = [
             <slot />
         </div>
 
+        <!-- Station offer: direkt nach dem Hero, was wir verkaufen, in einfachen Worten -->
+        <div data-scene="offer" class="journey-scene z-[2]">
+            <p class="text-base font-medium text-inkMuted">Kurz gesagt</p>
+            <p class="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-ink leading-tight mt-1">Wir bauen Ihnen einen digitalen Assistenten.</p>
+            <p class="text-lg text-ink mt-3 leading-relaxed">Er übernimmt die Arbeit, die jeden Tag wiederkommt:</p>
+            <ul class="mt-4 space-y-2.5">
+                {OFFER.map(([t, d, icon], k) => (
+                    <li data-step-offer={k} class="journey-item glow-card flex items-center gap-4 rounded-xl border border-silverBorder bg-paperDark/80 px-4 py-3">
+                        <span class="journey-icon shrink-0 grid place-items-center w-10 h-10 rounded-lg border border-silverBorder">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d={icon} /></svg>
+                        </span>
+                        <span><span class="block text-base font-semibold text-ink">{t}</span><span class="offer-desc block text-sm sm:text-base text-inkMuted">{d}</span></span>
+                    </li>
+                ))}
+            </ul>
+            <p class="mt-4 text-base text-ink">Einmal einrichten, danach ein fester Monatsbetrag.</p>
+        </div>
+
         <!-- Station graph: ein Satz sagt, was man sieht (kein Scroll-Bild ohne Erklärung) -->
         <div data-scene="graph" class="journey-scene z-[2]">
             <p class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-ink leading-snug">Das ist Ihr Betrieb von innen.</p>
             <p class="text-lg text-ink mt-3 leading-relaxed">Jeder Punkt ist eine Anfrage: eine E&#8209;Mail, ein Anruf, eine Bewertung. Wir sorgen dafür, dass keine liegen bleibt.</p>
+            <p class="journey-hint mt-4 text-sm text-inkMuted">Fahren Sie mit der Maus über das Netz.</p>
         </div>
 
         <!-- Station inbox: Kamera steht vor dem Knoten „Posteingang“, eine Anfrage läuft durch (Schritte hängen an p, journey.ts) -->
@@ -33,7 +92,7 @@ const INBOX_STEPS = [
             <p class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-ink leading-snug">Nah dran: Ihr Posteingang.</p>
             <ol class="mt-4 space-y-2.5">
                 {INBOX_STEPS.map(([t, d], k) => (
-                    <li data-step={k} class="journey-step flex gap-3 rounded-xl border border-silverBorder bg-paperDark/80 px-4 py-3">
+                    <li data-step={k} class="journey-step journey-item flex gap-3 rounded-xl border border-silverBorder bg-paperDark/80 px-4 py-3">
                         <span class="font-display text-sm font-semibold text-paper bg-ink rounded-full w-6 h-6 shrink-0 grid place-items-center">{k + 1}</span>
                         <span><span class="block text-base font-semibold text-ink">{t}</span><span class="hidden sm:block text-base text-inkMuted">{d}</span></span>
                     </li>
@@ -42,7 +101,110 @@ const INBOX_STEPS = [
             <p class="mt-3 text-sm text-inkMuted">Beispiel, keine echten Daten.</p>
         </div>
 
-        <canvas data-canvas class="absolute inset-0 w-full h-full opacity-60" aria-hidden="true"></canvas>
+        <!-- Stationen der Leistungen: kurzer Text zur 3D-Szene, Details weiter unten -->
+        {SERVICES.map(([id, kicker, title, text]) => (
+            <div data-scene={id} class="journey-scene z-[2]">
+                <p class="text-base font-medium text-inkMuted">{kicker}</p>
+                <p class="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-ink leading-tight mt-1">{title}</p>
+                <p class="text-lg text-ink mt-3 leading-relaxed">{text}</p>
+                {id === 'svc-dash' && (
+                    <a href="#leistungen-details" class="inline-flex items-center gap-2 mt-5 text-base font-medium text-ink underline decoration-silverBorder underline-offset-4 hover:decoration-ink transition-colors">Alle Leistungen im Überblick<span aria-hidden="true">↓</span></a>
+                )}
+            </div>
+        ))}
+
+        <!-- 02 Vorausplanen: Balken wachsen, die Vorhersage kommt mit ihrer Spanne dazu (frontal, scharf als SVG) -->
+        <figure data-scene="svc-forecast" data-svc-panel="1" class="journey-panel demo-card z-[2] rounded-2xl border border-silverBorder p-4 sm:p-6 text-ink">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <p class="font-display text-base font-semibold">Verkaufsprognose</p>
+                    <p class="text-xs text-inkMuted mt-0.5">Stück pro Monat</p>
+                </div>
+                <ul class="flex flex-wrap justify-end gap-x-4 gap-y-1 text-xs text-inkMuted">
+                    <li class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-ink/30"></span>Ihre Zahlen</li>
+                    <li class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm border border-[#C84B31] bg-[#C84B31]/20"></span>Vorhersage</li>
+                </ul>
+            </div>
+            <svg viewBox="0 0 600 296" class="w-full h-auto mt-3" role="img" aria-label="Absatz der letzten 12 Monate und Vorhersage für 4 Monate mit Spanne (Beispieldaten)">
+                {[0.25, 0.5, 0.75].map((f) => <line x1="16" x2="584" y1={236 - f * 220} y2={236 - f * 220} stroke="#262624" />)}
+                <line x1="16" x2="584" y1="236.5" y2="236.5" stroke="#3A3936" />
+                <g class="fx-in" style="--t0: 0.45">
+                    <line x1={FC_TODAY} x2={FC_TODAY} y1="24" y2="236" stroke="#8A8884" stroke-dasharray="3 4" />
+                    <text x={FC_TODAY} y="16" font-size="12" fill="#B4B2AC" text-anchor="middle">Heute</text>
+                </g>
+                <polygon class="fx-in" style="--t0: 0.52" points={FC_BAND} fill="#C84B31" fill-opacity="0.14" />
+                {FC_BARS.map((b) => (
+                    <rect class="fc-bar" style={`--t0: ${b.t0}`} x={b.x} y={b.y} width={FC_BW} height={b.h} rx="3"
+                        fill={b.next ? 'rgba(200,75,49,0.22)' : 'rgba(247,246,242,0.26)'} stroke={b.next ? '#C84B31' : 'none'} stroke-width="1.5" />
+                ))}
+                <polyline class="fc-draw" points={FC_LINE_PAST} pathLength="1" fill="none" stroke="#F7F6F2" stroke-width="2" stroke-linejoin="round" />
+                <polyline class="fx-in" style="--t0: 0.55" points={FC_LINE_NEXT} fill="none" stroke="#C84B31" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" />
+                {FC_BARS.map((b) => <text x={b.x + FC_BW / 2} y="256" font-size="11" fill={b.next ? '#E9876F' : '#8A8884'} text-anchor="middle">{b.month}</text>)}
+                <text class="fx-in" style="--t0: 0.05" x={(fcX(0) + fcX(11) + FC_BW) / 2} y="284" font-size="13" fill="#B4B2AC" text-anchor="middle">Letzte 12 Monate</text>
+                <text class="fx-in" style="--t0: 0.5" x={(fcX(12) + fcX(15) + FC_BW) / 2} y="284" font-size="13" font-weight="600" fill="#E9876F" text-anchor="middle">Vorhersage</text>
+            </svg>
+            <div class="panel-extra fx-in mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs" style="--t0: 0.68">
+                <div class="rounded-xl bg-paper/70 border border-silverBorder px-3 py-2"><p class="text-inkMuted">Nächster Monat</p><p class="text-sm font-semibold mt-0.5">ca. 1.000 Stück</p></div>
+                <div class="rounded-xl bg-paper/70 border border-silverBorder px-3 py-2"><p class="text-inkMuted">Wahrscheinlich</p><p class="text-sm font-semibold mt-0.5">850 – 1.150</p></div>
+                <div class="hidden sm:block rounded-xl bg-paper/70 border border-silverBorder px-3 py-2"><p class="text-inkMuted">Gelernt aus</p><p class="text-sm font-semibold mt-0.5">2 Jahren Daten</p></div>
+            </div>
+            <figcaption class="mt-2 text-[11px] text-inkMuted">Beispieldaten</figcaption>
+        </figure>
+
+        <!-- 03 Alles auf einen Blick: verstreute Kacheln fügen sich zu einer Übersicht (HTML, scharf) -->
+        <figure data-scene="svc-dash" data-svc-panel="2" class="journey-panel z-[2] text-ink" aria-label="Beispiel einer Übersicht mit Beispieldaten">
+            <div class="dash-frame fx-in rounded-2xl border border-silverBorder" style="--t0: 0.2"></div>
+            <div class="relative p-3 sm:p-4">
+                <div class="fx-in flex items-center justify-between px-1 pb-3" style="--t0: 0.35">
+                    <p class="font-display text-base font-semibold">Übersicht <span class="font-sans font-normal text-inkMuted text-sm">· heute</span></p>
+                    <span class="text-[11px] text-inkMuted px-2 py-0.5 rounded-full border border-silverBorder">Beispieldaten</span>
+                </div>
+                <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    <div class="dash-tile" style={dashStyle(0)}>
+                        <p class="dash-k">Anfragen heute</p>
+                        <p class="dash-v">46 <span class="text-xs font-medium text-[#9BC59D]">+12 %</span></p>
+                        <div class="mt-2.5 flex h-1.5 rounded-full overflow-hidden gap-0.5"><span class="bg-ink" style="flex: 28"></span><span class="bg-silverAccent" style="flex: 12"></span><span class="bg-silverAccent/40" style="flex: 6"></span></div>
+                        <p class="mt-1.5 text-[11px] text-inkMuted leading-snug">28 E-Mails, 12 Anrufe, 6 Bewertungen</p>
+                    </div>
+                    <div class="dash-tile" style={dashStyle(1)}>
+                        <p class="dash-k">Wartet auf Freigabe</p>
+                        <p class="dash-v">3</p>
+                        <ul class="mt-1.5 space-y-1 text-[11px] text-inkMuted">
+                            {['Bestellstatus', 'Rückrufbitte', 'Bewertung'].map((t) => <li class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-[#C84B31]"></span>{t}</li>)}
+                        </ul>
+                    </div>
+                    <div class="dash-tile panel-extra" style={dashStyle(2)}>
+                        <p class="dash-k">Vorhersage Januar</p>
+                        <p class="dash-v">1.000 <span class="text-xs font-medium text-inkMuted">Stk.</span></p>
+                        <svg viewBox="0 0 100 34" preserveAspectRatio="none" class="w-full h-8 mt-1.5" aria-hidden="true">
+                            {DASH_FC.map((v, i) => <rect x={i * 10 + 1.5} y={34 - v * 32} width="7" height={v * 32} rx="1.2" fill={i < 8 ? 'rgba(247,246,242,0.3)' : 'rgba(200,75,49,0.25)'} stroke={i < 8 ? 'none' : '#C84B31'} stroke-width="1" />)}
+                        </svg>
+                    </div>
+                    <div class="dash-tile panel-extra" style={dashStyle(3)}>
+                        <p class="dash-k">Umsatz zum Vorjahr</p>
+                        <p class="dash-v">+8 %</p>
+                        <svg viewBox="0 0 100 42" preserveAspectRatio="none" class="w-full h-9 mt-1.5" aria-hidden="true">
+                            <defs><linearGradient id="dash-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7F6F2" stop-opacity="0.18" /><stop offset="1" stop-color="#F7F6F2" stop-opacity="0" /></linearGradient></defs>
+                            <polygon points={`0,42 ${DASH_SALES} 100,42`} fill="url(#dash-area)" />
+                            <polyline points={DASH_SALES} fill="none" stroke="#F7F6F2" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
+                        </svg>
+                    </div>
+                    <div class="dash-tile hidden lg:block" style={dashStyle(4)}>
+                        <p class="dash-k">Google-Bewertungen</p>
+                        <p class="dash-v">4,6</p>
+                        <p class="mt-1 text-sm tracking-[0.15em]" aria-label="4,6 von 5 Sternen"><span class="text-ink">★★★★</span><span class="text-ink/25">★</span></p>
+                        <p class="mt-0.5 text-[11px] text-inkMuted">alle beantwortet</p>
+                    </div>
+                    <div class="dash-tile hidden lg:block" style={dashStyle(5)}>
+                        <p class="dash-k">Antwortzeit</p>
+                        <p class="dash-v">12 Min.</p>
+                        <p class="mt-1 text-[11px] text-inkMuted">im Durchschnitt</p>
+                    </div>
+                </div>
+            </div>
+        </figure>
+
+        <canvas data-canvas class="absolute inset-0 w-full h-full" aria-hidden="true"></canvas>
 
         <!-- Unterer Teil: Ablauf-Schritte als Knoten, Vincent & Jesse als verbundene Knoten (Desktop) -->
 
@@ -53,6 +215,7 @@ const INBOX_STEPS = [
         <!-- Beschriftungen an Knoten des Graphen (Position je Bild aus der 3D-Szene, journey.ts) -->
         <div class="absolute inset-0 pointer-events-none overflow-hidden z-[1]" aria-hidden="true">
             {NODE_LABELS.map((t, i) => <span data-node-label={i} class="journey-label">{t}</span>)}
+            <span data-node-tip class="journey-tip"></span>
         </div>
 
         <!-- Leistungen: Stufen-Balken links (01 Automatisierung → 02 Prognosen → 03 Dashboard), nur breite Bildschirme -->
@@ -65,7 +228,11 @@ const INBOX_STEPS = [
     <!-- Scroll-Strecke: ein Block je Segment der Zeitachse (Länge Desktop/Mobil aus timeline.ts) -->
     <div data-track class="journey-track" aria-hidden="true">
         {TIMELINE.filter((s) => !s.flow).map((s) => (
-            <div data-seg={s.id} class="journey-seg" style={`--seg-d: ${s.vh[0]}vh; --seg-m: ${s.vh[1]}vh;`}></div>
+            <div data-seg={s.id} class="journey-seg" style={`--seg-d: ${s.vh[0]}vh; --seg-m: ${s.vh[1]}vh;`}>
+                <!-- Sprungmarken landen am Haltepunkt der Station (5rem = scroll-padding-top unter dem Header) -->
+                {s.id === 'svc-mail' && <span id="leistungen" class="journey-anchor" style={`top: calc(${STOP_AT[s.id] * 100}% + 5rem)`}></span>}
+                {s.id === 'offer' && <span id="angebot" class="journey-anchor" style={`top: calc(${STOP_AT[s.id] * 100}% + 5rem)`}></span>}
+            </div>
         ))}
         <!-- Lücke bis zum unteren Teil: dessen Fortschritt zählt ab der Bildschirmmitte (journey.ts, computeP) -->
         <div class="journey-tail"></div>
@@ -111,6 +278,57 @@ const INBOX_STEPS = [
         border-radius: 9999px;
         background: #F7F6F2;
         vertical-align: middle;
+    }
+
+    /* Tooltip am Knoten unter der Maus (journey.ts, syncHover) */
+    .journey-tip {
+        position: absolute;
+        left: 0;
+        top: 0;
+        opacity: 0;
+        padding: 0.35rem 0.75rem;
+        border: 1px solid rgba(200, 75, 49, 0.6);
+        border-radius: 0.6rem;
+        background: rgba(11, 11, 11, 0.85);
+        backdrop-filter: blur(6px);
+        font-size: 14px;
+        font-weight: 500;
+        color: #F7F6F2;
+        white-space: nowrap;
+        will-change: transform, opacity;
+    }
+    .journey-hint {
+        display: none;
+    }
+    @media (pointer: fine) {
+        .journey-hint {
+            display: block;
+        }
+    }
+    /* Listen in den Stationen reagieren auf Hover */
+    .journey-item {
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s, background-color 0.3s;
+    }
+    .journey-item:hover {
+        transform: translateX(6px);
+        border-color: #8A8884;
+        background-color: rgba(30, 30, 29, 0.9);
+    }
+    .journey-icon {
+        color: #F7F6F2;
+        background: linear-gradient(145deg, rgba(58, 58, 56, 0.7), rgba(14, 14, 14, 0.9));
+        transition: color 0.3s, border-color 0.3s;
+    }
+    .journey-item:hover .journey-icon {
+        color: #C84B31;
+        border-color: rgba(200, 75, 49, 0.6);
+    }
+    .journey-seg {
+        position: relative;
+    }
+    .journey-anchor {
+        position: absolute;
+        left: 0;
     }
 
     /* Die Stage belegt oben 100vh im Fluss; die Strecke beginnt trotzdem beim ersten Pixel */
@@ -184,12 +402,89 @@ const INBOX_STEPS = [
             bottom: calc(5.5rem + 5rem);
         }
     }
+    /* kleine Handys: Platz für Stern und Kugel über dem Text (journey.ts setzt sie in die Lücke); Grafiken 02/03 ohne zweite Reihe */
+    @media (max-width: 767px) and (max-height: 740px) {
+        .journey-hero {
+            bottom: calc(3rem + 5rem);
+        }
+        .journey:not(.journey-static) .offer-desc,
+        .journey:not(.journey-static) .panel-extra {
+            display: none;
+        }
+    }
     @media (min-width: 768px) {
         .journey-hero {
             width: min(38rem, 46vw);
         }
     }
 
+
+    /* Grafiken zu 02 und 03: rechts neben dem Text (mobil oben unter dem Header), Ablauf aus --p (journey.ts) */
+    .journey-panel {
+        --p: 0;
+        position: absolute;
+        left: 1.25rem;
+        right: 1.25rem;
+        top: 5.5rem;
+        margin: 0;
+        opacity: 0;
+        will-change: transform, opacity;
+    }
+    @media (min-width: 768px) {
+        .journey-panel {
+            --m: max(2rem, calc((100% - 72rem) / 2 + 2rem));
+            left: auto;
+            right: var(--m);
+            top: 50%;
+            translate: 0 -50%;
+            width: min(36rem, calc(100% - 2 * var(--m) - min(34rem, 40vw) - 3rem));
+        }
+    }
+    /* erscheint ab --t0 (Anteil des Ablaufs) */
+    .fx-in {
+        opacity: clamp(0, calc((var(--p) - var(--t0)) / 0.1), 1);
+    }
+    .fc-bar {
+        transform-box: fill-box;
+        transform-origin: 50% 100%;
+        transform: scaleY(clamp(0, calc((var(--p) - var(--t0)) / 0.12), 1));
+    }
+    .fc-draw {
+        stroke-dasharray: 1;
+        stroke-dashoffset: calc(1 - clamp(0, calc((var(--p) - 0.08) / 0.4), 1));
+    }
+    .dash-frame {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(160deg, rgba(46, 46, 44, 0.6), rgba(14, 14, 14, 0.92));
+        box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(247, 246, 242, 0.06);
+    }
+    .dash-tile {
+        --e: clamp(0, calc((var(--p) - var(--t0)) / 0.3), 1);
+        padding: 0.8rem 0.9rem;
+        border: 1px solid #2E2E2C;
+        border-radius: 0.85rem;
+        background: linear-gradient(160deg, rgba(38, 38, 36, 0.95), rgba(20, 20, 19, 0.95));
+        opacity: calc(0.1 + 0.9 * var(--e));
+        transform: translate(calc(var(--dx) * (1 - var(--e))), calc(var(--dy) * (1 - var(--e)))) rotate(calc(var(--r) * (1 - var(--e))));
+        transition: border-color 0.3s;
+    }
+    .dash-tile:hover {
+        border-color: #8A8884;
+    }
+    .dash-k {
+        font-size: 0.75rem;
+        color: #B4B2AC;
+    }
+    .dash-v {
+        margin-top: 0.2rem;
+        font-family: var(--font-display);
+        font-size: 1.6rem;
+        font-weight: 600;
+        line-height: 1.1;
+        letter-spacing: -0.01em;
+        font-variant-numeric: tabular-nums;
+    }
 
     .journey-people {
         position: fixed;
@@ -282,6 +577,17 @@ const INBOX_STEPS = [
         height: 70vh;
         min-height: 420px;
     }
+    .journey.journey-static .journey-panel {
+        --p: 1 !important;
+        position: relative;
+        inset: auto;
+        width: auto;
+        max-width: 36rem;
+        translate: none;
+        transform: none !important;
+        opacity: 1 !important;
+        margin: 0 1.25rem 2.5rem;
+    }
     .journey.journey-static .journey-scene {
         position: relative;
         left: auto;
@@ -301,7 +607,9 @@ const INBOX_STEPS = [
     .journey.journey-static .journey-step {
         opacity: 1 !important;
     }
-    .journey.journey-static .journey-veil {
+    .journey.journey-static .journey-veil,
+    .journey.journey-static .journey-hint,
+    .journey.journey-static .journey-tip {
         display: none;
     }
     .journey.journey-static [data-svc-rail] {
