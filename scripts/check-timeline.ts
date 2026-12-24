@@ -17,7 +17,7 @@ const stations = TIMELINE.filter((s) => s.kind === 'station');
 const moves = TIMELINE.filter((s) => s.kind === 'move');
 for (const s of stations) for (const m of moves) assert.ok(rate(s) < rate(m), `${s.id} ist kein Plateau gegenüber ${m.id}`);
 
-// Verweildauer: Desktop mindestens 30vh, mobil kürzer, aber vorhanden; die ganze gepinnte Strecke höchstens 200vh (kurzer Auftakt).
+// Verweildauer: Desktop mindestens 30vh, mobil kürzer, aber vorhanden; die ganze gepinnte Strecke höchstens 460vh (Soll-Zustand 08).
 // Ausnahme hero: erstes Bild, gepinnt und bewusst kurz, damit die Bewegung sofort beginnt (Plan 05).
 // Unterer Teil (flow): vh ist Mindesthöhe, der Inhalt bestimmt die echte Länge.
 for (const s of stations) {
@@ -25,7 +25,7 @@ for (const s of stations) {
   if (s.id !== 'hero' && !s.flow) assert.ok(s.vh[0] >= 30, `${s.id}: Haltestrecke unter 30vh`);
 }
 const pinned = TIMELINE.filter((s) => !s.flow).reduce((sum, s) => sum + s.vh[0], 0);
-assert.ok(pinned <= 200, `gepinnte Strecke ${pinned}vh zu lang`);
+assert.ok(pinned <= 460, `gepinnte Strecke ${pinned}vh zu lang`);
 assert.equal(TIMELINE[0].id, 'hero');
 // flow-Segmente stehen geschlossen am Ende (sie liegen im DOM nach der Strecke), davor ein Übergang
 const firstFlow = TIMELINE.findIndex((s) => s.flow);
